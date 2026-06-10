@@ -4,10 +4,13 @@ require('dotenv').config()
 
 const riskZonesRoutes = require('./routes/riskZones')
 
+const simulationsRoutes = require('./routes/simulations')
+
 const app = express()
 
 app.use(cors())
 app.use(express.json())
+app.use('/api/simulations', simulationsRoutes)
 
 app.get('/', (req, res) => {
   res.json({

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import Dashboard from './components/Dashboard'
 import RiskSidebar from './components/RiskSidebar'
 import RiskMap from './components/RiskMap'
-import BuildingDetailsPanel from './components/BuildingDetailsPanel'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './App.css'
 
@@ -12,6 +11,21 @@ function App() {
   const [selectedBuilding, setSelectedBuilding] = useState(null)
   const [selectedSector, setSelectedSector] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
+  const [simulationResult, setSimulationResult] = useState(null)
+  const [earthquakeMagnitude, setEarthquakeMagnitude] = useState(7.4)
+  const [isSimulating, setIsSimulating] = useState(false)
+  const [epicenter, setEpicenter] = useState('vrancea')
+
+  const EPICENTERS = {
+    vrancea: {
+      latitude: 45.7,
+      longitude: 26.6,
+    },
+    bucharest: {
+      latitude: 44.4268,
+      longitude: 26.1025,
+    },
+  }
 
   useEffect(() => {
     fetch('http://localhost:5000/api/risk-buildings')
@@ -30,21 +44,63 @@ function App() {
     return matchesSector && matchesSearch
   })
 
+  const displayedBuildings =
+  simulationResult?.buildings || filteredBuildings
+
+  const runEarthquakeSimulation = async () => {
+    try {
+      setIsSimulating(true)
+  
+      const response = await fetch(
+  'http://localhost:5000/api/simulations/earthquake',
+  {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      magnitude: earthquakeMagnitude,
+      epicenter,
+    }),
+  }
+)
+  
+      const data = await response.json()
+      setSimulationResult(data)
+    } catch (error) {
+      console.error('Eroare simulare:', error)
+    } finally {
+      setIsSimulating(false)
+    }
+  }
+
   if (activeModule === 'dashboard') {
     return <Dashboard setActiveModule={setActiveModule} />
   }
 
   return (
     <div className="app-shell">
-      <RiskSidebar
-        setActiveModule={setActiveModule}
-        riskBuildings={riskBuildings}
-        filteredBuildings={filteredBuildings}
-        selectedSector={selectedSector}
-        setSelectedSector={setSelectedSector}
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
-      />
+    <RiskSidebar
+  setActiveModule={setActiveModule}
+  riskBuildings={riskBuildings}
+  filteredBuildings={filteredBuildings}
+  selectedSector={selectedSector}
+  setSelectedSector={setSelectedSector}
+  searchTerm={searchTerm}
+  setSearchTerm={setSearchTerm}
+
+  earthquakeMagnitude={earthquakeMagnitude}
+  setEarthquakeMagnitude={setEarthquakeMagnitude}
+
+  runEarthquakeSimulation={runEarthquakeSimulation}
+  isSimulating={isSimulating}
+
+  simulationResult={simulationResult}
+  setSimulationResult={setSimulationResult}
+
+  epicenter={epicenter}
+  setEpicenter={setEpicenter}
+/>
 
       <main className="map-section">
         <div className="map-header">
@@ -55,16 +111,13 @@ function App() {
         </div>
 
         <RiskMap
-          filteredBuildings={filteredBuildings}
-          selectedBuilding={selectedBuilding}
-          setSelectedBuilding={setSelectedBuilding}
-        />
+  filteredBuildings={displayedBuildings}
+  selectedBuilding={selectedBuilding}
+  setSelectedBuilding={setSelectedBuilding}
+  epicenter={EPICENTERS[epicenter]}
+/>
       </main>
 
-      <BuildingDetailsPanel
-  selectedBuilding={selectedBuilding}
-  onClose={() => setSelectedBuilding(null)}
-/>
 
     </div>
   )
