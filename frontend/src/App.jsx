@@ -5,6 +5,8 @@ import RiskMap from './components/RiskMap'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './App.css'
 
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000'
+
 function App() {
   const [activeModule, setActiveModule] = useState('dashboard')
   const [riskBuildings, setRiskBuildings] = useState([])
@@ -28,9 +30,9 @@ function App() {
   }
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/risk-buildings')
+    fetch(`${API_URL}/api/risk-buildings`)
       .then((response) => response.json())
-      .then((data) => setRiskBuildings(data))
+      .then((data) => setRiskBuildings(Array.isArray(data) ? data : []))
       .catch((error) => console.error('Eroare la încărcarea clădirilor:', error))
   }, [])
 
@@ -52,7 +54,7 @@ function App() {
       setIsSimulating(true)
   
       const response = await fetch(
-  'http://localhost:5000/api/simulations/earthquake',
+  `${API_URL}/api/simulations/earthquake`,
   {
     method: 'POST',
     headers: {

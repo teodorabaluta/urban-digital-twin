@@ -1,0 +1,54 @@
+# AGENTS.md
+
+Instructions for AI agents (Copilot CLI, etc.) working in this repo. Read before changing code.
+
+## Project
+
+Urban Digital Twin: seismic risk analysis and simulation for buildings in Bucharest. Details in `README.md`.
+
+- `backend/`: Node.js 22 + Express 5 + pg (CommonJS), port 5000.
+- `frontend/`: React 19 + Vite (ESM), react-map-gl/MapLibre, served by nginx in Docker (host 8080).
+- `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
+- `docker-compose.yml`: `db`, `backend`, `frontend`.
+
+## Commands
+
+```bash
+docker compose up -d --build          # whole stack
+docker compose logs -f backend
+docker compose down [-v]              # -v deletes DB data
+
+cd backend  && npm install && npm run dev    # local API
+cd frontend && npm install && npm run dev    # Vite on :5173
+cd frontend && npm run lint && npm run build # frontend checks
+```
+
+There are no automated tests; validate with `npm run lint`, `npm run build` and `docker compose build`/`up`, then `curl http://localhost:5000/api/risk-buildings`.
+
+## Conventions
+
+- Backend uses CommonJS (`require`); frontend uses ESM/JSX.
+- Each service has its own `docker/Dockerfile`; the build context is the service folder. Do not add `docker` to a `.dockerignore`.
+- The frontend API URL comes from `VITE_API_URL` (build time), default `http://localhost:5000`. Do not hardcode URLs.
+- Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`). Never commit `.env` files, keys or passwords.
+- SQL queries use parameters (`$1`, ...) for any user-supplied value.
+- Keep changes small and targeted; do not reformat untouched files.
+- If you change the API, schema or startup steps, update `README.md` (including the Mermaid diagrams).
+
+## Git
+
+- Branches: `main` (stable) -> `develop` -> `feature/*`. Work on `feature/*`.
+- After every change, run `git add` on the touched files (owner's request). Do not commit or push unless asked.
+- Commit messages end with the trailer:
+  `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`
+- The remote belongs to `teodorabaluta`; pushing may return 403 without collaborator access.
+
+## Known pitfalls
+
+- **Windows**: the repo contains `frontend/assets/Bucharest, Romania.jpeg:Zone.Identifier`, a name that is invalid on Windows. Do not restore it, and do not include its deletion in a commit by accident (it shows up as `D`).
+- **Git proxy**: the globally configured proxy (`prx-b05.orange.ro:8080`) may be unreachable; bypass it per command with `git -c http.proxy= -c https.proxy= ...`.
+- **Port 5000**: if `wslrelay` or a local backend holds the port, the browser cannot reach the container. Check this before debugging the frontend.
+- **Empty DB**: `risk_buildings` is created by `db/init.sql` but still needs a CSV import and geocoding (`backend/scripts/geocodeRiskBuildings.js`, with `MAPTILER_API_KEY`). A non-list API response must not break the UI.
+- **PowerShell**: `${...}` inside double-quoted strings gets expanded; write JS template literals with the edit tool, not through shell commands.
+- **IntelliJ** does not pick up external file changes automatically; use `Ctrl+Alt+Y` (Reload All from Disk).
+- The MapTiler key for the map style is hardcoded in `frontend/src/components/RiskMap.jsx`; if you move it, use a `VITE_*` variable.

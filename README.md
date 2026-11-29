@@ -1,0 +1,297 @@
+# Urban Digital Twin
+
+A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of buildings. The data comes from the official list of technically assessed buildings (`data/RiscSeismic.csv`, ~2,800 records). It is geocoded and displayed on an interactive map, and users can run **earthquake simulations** (magnitude + epicenter) to see the estimated impact on each building.
+
+## Table of contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Flow diagrams](#flow-diagrams)
+- [Repository structure](#repository-structure)
+- [Tech stack](#tech-stack)
+- [Running with Docker](#running-with-docker-recommended)
+- [Running locally (without Docker)](#running-locally-without-docker)
+- [Environment variables](#environment-variables)
+- [API](#api)
+- [Data model](#data-model)
+- [Loading data and geocoding](#loading-data-and-geocoding)
+- [Troubleshooting](#troubleshooting)
+- [Git workflow](#git-workflow)
+
+## Features
+
+- **Dashboard** with modules: Risk Analysis (implemented), Traffic Intelligence, Environmental Monitoring, Emergency Response (placeholders for future work).
+- **Interactive map** (MapLibre GL + MapTiler) showing buildings at seismic risk, colored by risk class.
+- **Filtering** by sector and address search.
+- **Building details**: street, number, sector, year built, risk class.
+- **Earthquake simulation**: configurable magnitude (1-15), Vrancea or Bucharest epicenter, propagation circles (50/100/150/200 km), per-building impact level (`critical`, `high`, `moderate`, ...), aggregated statistics and an automatically generated text assessment.
+
+## Architecture
+
+Two microservices plus a database, orchestrated with Docker Compose.
+
+```mermaid
+flowchart LR
+    U[User / Browser]
+    subgraph Docker Compose
+        FE[frontend<br/>React + Vite<br/>nginx :80 -> host 8080]
+        BE[backend<br/>Node.js + Express<br/>:5000]
+        DB[(PostgreSQL 16<br/>risk_buildings)]
+    end
+    MT[MapTiler<br/>tiles + geocoding]
+
+    U -->|HTTP 8080| FE
+    U -->|fetch /api/*| BE
+    U -->|vector tiles| MT
+    BE -->|SQL| DB
+    BE -.->|geocoding script| MT
+```
+
+The frontend is a static app served by nginx; the browser calls the backend API directly (the API URL is fixed at build time through `VITE_API_URL`).
+
+## Flow diagrams
+
+### Loading the map
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant FE as Frontend (React)
+    participant BE as Backend (Express)
+    participant DB as PostgreSQL
+    participant MT as MapTiler
+
+    U->>FE: Open http://localhost:8080
+    FE-->>U: Dashboard
+    U->>FE: Click "Risk Analysis"
+    FE->>BE: GET /api/risk-buildings
+    BE->>DB: SELECT ... FROM risk_buildings (with coordinates)
+    DB-->>BE: rows
+    BE-->>FE: JSON (building list)
+    FE->>MT: Map style + tiles
+    FE-->>U: Map + sidebar with buildings
+    U->>FE: Sector filter / address search
+    FE-->>U: Filtered buildings (in the browser)
+```
+
+### Earthquake simulation
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant FE as Frontend
+    participant BE as Backend
+    participant DB as PostgreSQL
+
+    U->>FE: Pick magnitude + epicenter, click "Simulate"
+    FE->>BE: POST /api/simulations/earthquake {magnitude, epicenter}
+    BE->>BE: Validate magnitude (1..15)
+    BE->>DB: SELECT buildings with coordinates
+    DB-->>BE: buildings
+    loop for each building
+        BE->>BE: distance to epicenter (Haversine)
+        BE->>BE: impact level (risk class, magnitude, distance, age)
+    end
+    BE->>BE: Summary + text assessment
+    BE-->>FE: {summary, assessment, buildings[]}
+    FE-->>U: Buildings recolored by impact + propagation circles + statistics
+```
+
+### Data pipeline
+
+```mermaid
+flowchart LR
+    CSV[data/RiscSeismic.csv] -->|import| T[(risk_buildings)]
+    T -->|rows without coordinates| G[scripts/geocodeRiskBuildings.js]
+    G -->|address| MT[MapTiler Geocoding API]
+    MT -->|lat, lon| G
+    G -->|Bucharest bounding-box check<br/>UPDATE lat/lon + geocoding_status| T
+    T --> API[Backend API]
+```
+
+## Repository structure
+
+```
+urban-digital-twin/
+├── docker-compose.yml        # global orchestration (db, backend, frontend)
+├── db/
+│   └── init.sql              # initial PostgreSQL schema
+├── data/
+│   └── RiscSeismic.csv       # source list of buildings at seismic risk
+├── backend/
+│   ├── docker/Dockerfile
+│   ├── server.js             # Express entrypoint
+│   ├── config/db.js          # PostgreSQL pool
+│   ├── routes/
+│   │   ├── riskZones.js      # GET /api/risk-buildings
+│   │   └── simulations.js    # POST /api/simulations/earthquake
+│   └── scripts/
+│       └── geocodeRiskBuildings.js
+├── frontend/
+│   ├── docker/
+│   │   ├── Dockerfile        # Vite build + nginx
+│   │   └── nginx.conf
+│   └── src/
+│       ├── App.jsx           # global state, API calls
+│       └── components/       # Dashboard, RiskMap, RiskSidebar, BuildingDetailsPanel, ...
+├── AGENTS.md                 # instructions for AI agents
+└── README.md
+```
+
+## Tech stack
+
+| Layer | Technologies |
+|-------|--------------|
+| Frontend | React 19, Vite, react-map-gl, MapLibre GL, Leaflet |
+| Backend | Node.js 22, Express 5, pg, axios, dotenv |
+| Data | PostgreSQL 16 |
+| Infrastructure | Docker, Docker Compose, nginx |
+| External services | MapTiler (map and geocoding) |
+
+## Running with Docker (recommended)
+
+Requirements: Docker Desktop (with Compose v2).
+
+```bash
+git clone https://github.com/teodorabaluta/urban-digital-twin.git
+cd urban-digital-twin
+docker compose up -d --build
+```
+
+| Service | URL |
+|---------|-----|
+| Frontend | http://localhost:8080 |
+| Backend (API) | http://localhost:5000 |
+
+Useful commands:
+
+```bash
+docker compose logs -f backend     # backend logs
+docker compose down                # stop services
+docker compose down -v             # stop and delete database data
+```
+
+On first start, `db/init.sql` creates the (empty) `risk_buildings` table. See [Loading data and geocoding](#loading-data-and-geocoding).
+
+> Port 5000 must be free on the host. If you also run the backend locally, stop it before `docker compose up`.
+
+## Running locally (without Docker)
+
+Requirements: Node.js 22+, PostgreSQL 14+.
+
+**1. Database**
+
+```bash
+createdb urban_digital_twin
+psql -d urban_digital_twin -f db/init.sql
+```
+
+**2. Backend**
+
+Create `backend/.env`:
+
+```env
+PORT=5000
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_NAME=urban_digital_twin
+MAPTILER_API_KEY=your_key
+```
+
+```bash
+cd backend
+npm install
+npm run dev      # nodemon; or: npm start
+```
+
+**3. Frontend**
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://localhost:5173
+```
+
+The frontend uses `http://localhost:5000` as the API by default; override it with `VITE_API_URL` (in `frontend/.env`).
+
+## Environment variables
+
+| Variable | Where | Default | Description |
+|----------|-------|---------|-------------|
+| `PORT` | backend | `5000` | API port |
+| `DB_HOST` / `DB_PORT` | backend | `db` / `5432` (Docker) | PostgreSQL connection |
+| `DB_USER` / `DB_PASSWORD` / `DB_NAME` | backend, db | `postgres` / `postgres` / `urban_digital_twin` | Database credentials; in Compose they can be overridden from a root `.env` |
+| `MAPTILER_API_KEY` | backend (geocoding script) | - | MapTiler key used for geocoding |
+| `VITE_API_URL` | frontend (build time) | `http://localhost:5000` | API URL, baked into the bundle at build time |
+
+`.env` files are git-ignored.
+
+## API
+
+### `GET /`
+Health check: `{ "message": "Urban Digital Twin API" }`.
+
+### `GET /api/risk-buildings`
+Returns up to 5,000 buildings that have coordinates:
+
+```json
+[{ "id": 1, "street": "Strada ACADEMIEI", "street_number": "1", "sector": "Sector 3",
+   "year_built": "1905", "risk_class": "1.Clasa de risc seismic RsI.",
+   "latitude": 44.43, "longitude": 26.10 }]
+```
+
+Database error: `500 { "error": "Database error" }`.
+
+### `POST /api/simulations/earthquake`
+
+Request:
+
+```json
+{ "magnitude": 7.4, "epicenter": "vrancea" }
+```
+
+- `magnitude`: number between 1 and 15 (default 7.0), otherwise `400`.
+- `epicenter`: `vrancea` (default) or `bucharest`.
+
+Response: a summary (building counts per impact level), a text assessment and the list of buildings with their `impact_level` and distance from the epicenter.
+
+## Data model
+
+Table `risk_buildings`:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | serial, PK | Identifier |
+| `street`, `street_number`, `sector` | text | Address |
+| `year_built` | text | Year of construction |
+| `risk_class` | text | Latest seismic risk classification |
+| `geocode_address_short` | text | Address used for geocoding |
+| `latitude`, `longitude` | double | Coordinates (after geocoding) |
+| `geocoding_status` | text | `success`, `failed` or `invalid` |
+
+## Loading data and geocoding
+
+The database started with Docker is **empty**: `data/RiscSeismic.csv` has no coordinates, and the import is not automated in this repo. Steps:
+
+1. Import the CSV into `risk_buildings` (mapping address, number, sector, year and risk class, and filling in `geocode_address_short`).
+2. Run geocoding (requires `MAPTILER_API_KEY`):
+   ```bash
+   cd backend
+   node scripts/geocodeRiskBuildings.js
+   ```
+   The script geocodes rows without coordinates, accepts only results inside Bucharest, and records a status for each row.
+
+## Troubleshooting
+
+- **Blank page / map without buildings**: check `curl http://localhost:5000/api/risk-buildings`. A `500` means the table or the DB connection is missing; `[]` means the table is empty.
+- **Another service on port 5000** (e.g. a local backend or WSL relay): stop it, otherwise the browser will not reach the container.
+- **Clone fails at checkout on Windows**: the repo contains a `*:Zone.Identifier` file whose name is invalid on Windows; exclude it (sparse-checkout) or delete it from the repo.
+- **`dotenv ... injecting env (0)` messages** in containers are normal: variables come from Compose, not from a `.env` file.
+
+## Git workflow
+
+- `main`: stable branch.
+- `develop`: integration.
+- `feature/*`: development (e.g. `feature/containerize-and-improve`).
