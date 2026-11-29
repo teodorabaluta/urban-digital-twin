@@ -1,7 +1,7 @@
 const express = require('express')
 const router = express.Router()
-const pool = require('../config/db')
 const { postAi } = require('../services/aiClient')
+const { findGeocodedBuildings } = require('../services/buildingsRepository')
 
 router.post('/earthquake', async (req, res) => {
   const magnitude = Number(req.body.magnitude || 7.0)
@@ -15,21 +15,7 @@ router.post('/earthquake', async (req, res) => {
 
   let buildings
   try {
-    const result = await pool.query(`
-      SELECT
-        id,
-        street,
-        street_number,
-        sector,
-        year_built,
-        risk_class,
-        latitude,
-        longitude
-      FROM risk_buildings
-      WHERE latitude IS NOT NULL
-        AND longitude IS NOT NULL
-    `)
-    buildings = result.rows
+    buildings = await findGeocodedBuildings()
   } catch (error) {
     console.error('Simulation error:', error)
     return res.status(500).json({ error: 'Simulation failed' })

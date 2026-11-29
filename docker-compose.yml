@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
@@ -26,8 +27,19 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       DB_NAME: ${DB_NAME:-urban_digital_twin}
       AI_SERVICE_URL: http://ai:8000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+      MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
+      CSV_PATH: /data/RiscSeismic.csv
+    volumes:
+      - ./data:/data:ro
     ports:
       - "5000:5000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     depends_on:
       db:
         condition: service_healthy
@@ -38,8 +50,9 @@ services:
     build:
       context: ./ai
       dockerfile: docker/Dockerfile
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
@@ -52,10 +65,13 @@ services:
       dockerfile: docker/Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5000}
+        VITE_MAPTILER_KEY: ${MAPTILER_API_KEY:-}
     ports:
       - "8080:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db-data:

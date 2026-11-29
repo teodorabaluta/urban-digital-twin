@@ -4,14 +4,20 @@ require('dotenv').config()
 
 const riskZonesRoutes = require('./routes/riskZones')
 const analyticsRoutes = require('./routes/analytics')
-
 const simulationsRoutes = require('./routes/simulations')
 
 const app = express()
 
-app.use(cors())
-app.use(express.json())
-app.use('/api/simulations', simulationsRoutes)
+const allowedOrigins = (
+  process.env.CORS_ORIGINS || 'http://localhost:8080,http://localhost:5173'
+)
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
+app.disable('x-powered-by')
+app.use(cors({ origin: allowedOrigins }))
+app.use(express.json({ limit: '1mb' }))
 
 app.get('/', (req, res) => {
   res.json({
@@ -19,7 +25,12 @@ app.get('/', (req, res) => {
   })
 })
 
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' })
+})
+
 app.use('/api/risk-buildings', riskZonesRoutes)
+app.use('/api/simulations', simulationsRoutes)
 app.use('/api', analyticsRoutes)
 
 const PORT = process.env.PORT || 5000

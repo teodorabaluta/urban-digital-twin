@@ -10,7 +10,9 @@ COPY src ./src
 
 # Baked in at build time (the browser calls the API directly)
 ARG VITE_API_URL=http://localhost:5000
-ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_MAPTILER_KEY
+ENV VITE_API_URL=$VITE_API_URL \
+    VITE_MAPTILER_KEY=$VITE_MAPTILER_KEY
 RUN npm run build
 
 FROM nginx:1.27-alpine
