@@ -60,6 +60,7 @@ sequenceDiagram
     actor U as User
     participant FE as Frontend (React)
     participant BE as Backend (Express)
+    participant AI as AI service (Python)
     participant DB as PostgreSQL
     participant MT as MapTiler
 
@@ -70,10 +71,16 @@ sequenceDiagram
     BE->>DB: SELECT ... FROM risk_buildings (with coordinates)
     DB-->>BE: rows
     BE-->>FE: JSON (building list)
+    FE->>BE: GET /api/epicenters
+    BE->>AI: GET /epicenters
+    AI-->>FE: epicenter list (via backend)
     FE->>MT: Map style + tiles
     FE-->>U: Map + sidebar with buildings
     U->>FE: Sector filter / address search
     FE-->>U: Filtered buildings (in the browser)
+    FE->>BE: POST /api/risk-stats {risk_classes}
+    BE->>AI: POST /stats/risk-classes
+    AI-->>FE: RsI / RsII / RsIII percentages (via backend)
 ```
 
 ### Earthquake simulation
@@ -131,13 +138,16 @@ urban-digital-twin/
 │   ├── config/db.js          # PostgreSQL pool
 │   ├── routes/
 │   │   ├── riskZones.js      # GET /api/risk-buildings
-│   │   └── simulations.js    # POST /api/simulations/earthquake (DB read + call to AI service)
+│   │   ├── simulations.js    # POST /api/simulations/earthquake (DB read + call to AI service)
+│   │   └── analytics.js      # GET /api/epicenters, POST /api/risk-stats (proxy to AI service)
+│   ├── services/aiClient.js  # HTTP client for the AI service
 │   └── scripts/
 │       └── geocodeRiskBuildings.js
 ├── ai/
 │   ├── docker/Dockerfile
 │   ├── main.py               # FastAPI app (/health, /simulate/earthquake)
-│   ├── impact.py             # impact calculation logic (distance, risk, age, assessment)
+│   ├── impact.py             # impact calculation logic + epicenter definitions
+│   ├── stats.py              # risk-class distribution
 │   └── requirements.txt
 ├── frontend/
 │   ├── docker/
@@ -286,6 +296,8 @@ Response: a summary (building counts per impact level), a text assessment and th
 ### AI service (`ai/`)
 
 - `GET /health`: `{ "status": "ok" }`.
+- `GET /epicenters`: list of epicenters (`key`, `name`, `latitude`, `longitude`); the single source of truth, also exposed by the backend as `GET /api/epicenters`.
+- `POST /stats/risk-classes`: body `{ "risk_classes": [...] }`; returns counts and RsI/RsII/RsIII percentages (backend: `POST /api/risk-stats`).
 - `POST /simulate/earthquake`: body `{ "magnitude": 7.4, "epicenter": "vrancea", "buildings": [...] }` (each building needs `latitude`, `longitude`; `risk_class`, `year_built` and any other fields are optional and passed through). Returns the same `{ summary, assessment, buildings }` payload described above. Invalid magnitude (outside 1-15) returns `422`.
 - If the AI service is unreachable, the backend responds with `502 { "error": "AI service unavailable" }`.
 

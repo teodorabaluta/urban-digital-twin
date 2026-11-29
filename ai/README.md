@@ -13,7 +13,8 @@ Python / FastAPI service that owns the earthquake-impact logic of Urban Digital 
 ai/
 ├── docker/Dockerfile
 ├── main.py            # FastAPI app: request models and endpoints
-├── impact.py          # pure calculation logic (no I/O)
+├── impact.py          # earthquake impact logic + epicenter definitions (no I/O)
+├── stats.py           # risk-class distribution logic
 └── requirements.txt
 ```
 
@@ -22,9 +23,32 @@ ai/
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | `{ "status": "ok" }` |
+| GET | `/epicenters` | Available epicenters (single source of truth) |
+| POST | `/stats/risk-classes` | Distribution of buildings by seismic risk class |
 | POST | `/simulate/earthquake` | Run a simulation |
 
 Interactive docs: `http://localhost:8000/docs`.
+
+### `GET /epicenters`
+
+```json
+[{ "key": "vrancea", "name": "Vrancea", "latitude": 45.7, "longitude": 26.6 },
+ { "key": "bucharest", "name": "București", "latitude": 44.4268, "longitude": 26.1025 }]
+```
+
+### `POST /stats/risk-classes`
+
+Request: `{ "risk_classes": ["1.Clasa de risc seismic RsI.", "RsII", null] }`
+
+Response:
+
+```json
+{ "total": 3,
+  "counts": { "rsi": 1, "rsii": 1, "rsiii": 0, "other": 1 },
+  "percentages": { "rsi": 33, "rsii": 33, "rsiii": 0 } }
+```
+
+Classification (`stats.py`) is accent/case-insensitive and checks `RsIII` before `RsII` before `RsI`, so classes are not double-counted; `RsIV` and unrecognized values fall under `other`.
 
 ### `POST /simulate/earthquake`
 
@@ -100,4 +124,4 @@ curl http://localhost:8000/health
 ## Notes
 
 - The service is stateless and has no database access; the caller supplies the buildings.
-- The Docker image runs as a non-root user and copies explicit files (`main.py`, `impact.py`); add new modules to `docker/Dockerfile`.
+- The Docker image runs as a non-root user and copies explicit files (`main.py`, `impact.py`, `stats.py`); add new modules to `docker/Dockerfile`.

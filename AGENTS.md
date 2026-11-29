@@ -7,7 +7,7 @@ Instructions for AI agents (Copilot CLI, etc.) working in this repo. Read before
 Urban Digital Twin: seismic risk analysis and simulation for buildings in Bucharest. Details in `README.md`.
 
 - `backend/`: Node.js 22 + Express 5 + pg (CommonJS), port 5000. Reads from the DB and delegates impact calculation to `ai/`.
-- `ai/`: Python 3.12 + FastAPI, port 8000. Owns all earthquake-impact logic (`impact.py`): Haversine distance, risk-class normalization, age/risk factors, impact levels, score and text assessment. Backend must not reimplement it.
+- `ai/`: Python 3.12 + FastAPI, port 8000. Owns all analysis logic: earthquake impact (`impact.py`: Haversine distance, risk-class normalization, age/risk factors, impact levels, score, text assessment), risk-class statistics (`stats.py`) and the epicenter definitions (`GET /epicenters`). Backend and frontend must not reimplement or hardcode any of it.
 - `frontend/`: React 19 + Vite (ESM), react-map-gl/MapLibre, served by nginx in Docker (host 8080).
 - `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
 - `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
@@ -43,7 +43,7 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 
 - Branches: `main` (stable) -> `develop` -> `feature/*`. Work on `feature/*`.
 - After every change, run `git add` on the touched files (owner's request). Do not commit or push unless asked.
-- Commit messages end with the trailer:
+- Commit messages: English, start with a lowercase letter, short (max 10 words). Always end with the trailer:
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`
 - The remote belongs to `teodorabaluta`; pushing may return 403 without collaborator access.
 

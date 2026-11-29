@@ -17,7 +17,10 @@ backend/
 ├── config/db.js                  # PostgreSQL connection pool (DB_* env vars)
 ├── routes/
 │   ├── riskZones.js              # GET /api/risk-buildings
-│   └── simulations.js            # POST /api/simulations/earthquake
+│   ├── simulations.js            # POST /api/simulations/earthquake
+│   └── analytics.js              # GET /api/epicenters, POST /api/risk-stats (proxy to AI)
+├── services/
+│   └── aiClient.js               # HTTP client for the AI service
 └── scripts/
     └── geocodeRiskBuildings.js   # fills latitude/longitude via MapTiler
 ```
@@ -28,13 +31,15 @@ backend/
 |--------|------|-------------|
 | GET | `/` | Health check |
 | GET | `/api/risk-buildings` | Up to 5,000 buildings that have coordinates |
+| GET | `/api/epicenters` | Epicenter list, proxied from the AI service |
+| POST | `/api/risk-stats` | Body `{ risk_classes: [...] }`; risk-class distribution computed by the AI service |
 | POST | `/api/simulations/earthquake` | Body `{ magnitude (1-15), epicenter: "vrancea" \| "bucharest" }` |
 
 Errors:
 
-- `400` invalid magnitude
+- `400` invalid magnitude / `risk_classes` not an array
 - `500` database error
-- `502` AI service unavailable (simulation endpoint)
+- `502` AI service unavailable (simulation, epicenters and stats endpoints)
 
 ### Simulation flow
 
@@ -93,5 +98,5 @@ Geocodes rows with missing coordinates through MapTiler, accepts only results in
 
 ## Notes
 
-- The Docker image copies explicit paths (`server.js`, `config`, `routes`, `scripts`); add new top-level files/folders to `docker/Dockerfile`.
+- The Docker image copies explicit paths (`server.js`, `config`, `routes`, `services`, `scripts`); add new top-level files/folders to `docker/Dockerfile`.
 - Table schema: `db/init.sql` at the repo root.

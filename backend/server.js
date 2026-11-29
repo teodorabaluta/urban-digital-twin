@@ -3,6 +3,7 @@ const cors = require('cors')
 require('dotenv').config()
 
 const riskZonesRoutes = require('./routes/riskZones')
+const analyticsRoutes = require('./routes/analytics')
 
 const simulationsRoutes = require('./routes/simulations')
 
@@ -19,6 +20,7 @@ app.get('/', (req, res) => {
 })
 
 app.use('/api/risk-buildings', riskZonesRoutes)
+app.use('/api', analyticsRoutes)
 
 const PORT = process.env.PORT || 5000
 

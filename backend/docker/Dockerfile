@@ -9,6 +9,7 @@ RUN npm ci --omit=dev
 COPY server.js ./
 COPY config ./config
 COPY routes ./routes
+COPY services ./services
 COPY scripts ./scripts
 
 USER node

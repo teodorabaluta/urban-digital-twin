@@ -1,8 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const pool = require('../config/db')
-
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000'
+const { postAi } = require('../services/aiClient')
 
 router.post('/earthquake', async (req, res) => {
   const magnitude = Number(req.body.magnitude || 7.0)
@@ -37,18 +36,7 @@ router.post('/earthquake', async (req, res) => {
   }
 
   try {
-    const response = await fetch(`${AI_SERVICE_URL}/simulate/earthquake`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ magnitude, epicenter, buildings }),
-    })
-
-    if (!response.ok) {
-      console.error(`AI service responded with ${response.status}`)
-      return res.status(502).json({ error: 'AI service unavailable' })
-    }
-
-    res.json(await response.json())
+    res.json(await postAi('/simulate/earthquake', { magnitude, epicenter, buildings }))
   } catch (error) {
     console.error('AI service error:', error)
     res.status(502).json({ error: 'AI service unavailable' })

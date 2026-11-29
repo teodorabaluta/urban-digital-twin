@@ -3,8 +3,8 @@ import re
 import unicodedata
 
 EPICENTERS = {
-    "bucharest": {"name": "București", "latitude": 44.4268, "longitude": 26.1025},
     "vrancea": {"name": "Vrancea", "latitude": 45.7, "longitude": 26.6},
+    "bucharest": {"name": "București", "latitude": 44.4268, "longitude": 26.1025},
 }
 
 EARTH_RADIUS_KM = 6371

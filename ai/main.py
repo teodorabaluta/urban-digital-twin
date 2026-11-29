@@ -3,9 +3,10 @@ from typing import Any
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 
-from impact import simulate_earthquake
+from impact import EPICENTERS, simulate_earthquake
+from stats import get_risk_distribution
 
-app = FastAPI(title="Urban Digital Twin AI", version="1.0.0")
+app = FastAPI(title="Urban Digital Twin AI", version="1.1.0")
 
 
 class Building(BaseModel):
@@ -24,9 +25,23 @@ class EarthquakeRequest(BaseModel):
     buildings: list[Building]
 
 
+class RiskStatsRequest(BaseModel):
+    risk_classes: list[str | None]
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/epicenters")
+def epicenters():
+    return [{"key": key, **epicenter} for key, epicenter in EPICENTERS.items()]
+
+
+@app.post("/stats/risk-classes")
+def risk_classes(request: RiskStatsRequest):
+    return get_risk_distribution(request.risk_classes)
 
 
 @app.post("/simulate/earthquake")

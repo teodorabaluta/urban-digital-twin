@@ -18,17 +18,10 @@ function RiskSidebar({
 
   epicenter,
   setEpicenter,
+  epicenters,
+  riskDistribution,
 })  {
-  const riskStats = {
-    rsi: filteredBuildings.filter((b) => b.risk_class?.includes('RsI')).length,
-    rsii: filteredBuildings.filter((b) => b.risk_class?.includes('RsII')).length,
-    rsiii: filteredBuildings.filter((b) => b.risk_class?.includes('RsIII')).length,
-  }
-
-  const getPercent = (value) => {
-    if (filteredBuildings.length === 0) return 0
-    return Math.round((value / filteredBuildings.length) * 100)
-  }
+  const getPercent = (value) => value ?? 0
 
   return (
     <aside className="sidebar">
@@ -95,8 +88,11 @@ function RiskSidebar({
   value={epicenter}
   onChange={(e) => setEpicenter(e.target.value)}
 >
-  <option value="vrancea">Vrancea</option>
-  <option value="bucharest">București</option>
+  {epicenters.map((item) => (
+    <option key={item.key} value={item.key}>
+      {item.name}
+    </option>
+  ))}
 </select>
         <button
           className="simulation-button"
@@ -210,26 +206,26 @@ function RiskSidebar({
 
         <div className="risk-row">
           <span>RsI</span>
-          <strong>{getPercent(riskStats.rsi)}%</strong>
+          <strong>{getPercent(riskDistribution.rsi)}%</strong>
         </div>
         <div className="risk-bar">
-          <div style={{ width: `${getPercent(riskStats.rsi)}%` }} />
+          <div style={{ width: `${getPercent(riskDistribution.rsi)}%` }} />
         </div>
 
         <div className="risk-row">
           <span>RsII</span>
-          <strong>{getPercent(riskStats.rsii)}%</strong>
+          <strong>{getPercent(riskDistribution.rsii)}%</strong>
         </div>
         <div className="risk-bar orange">
-          <div style={{ width: `${getPercent(riskStats.rsii)}%` }} />
+          <div style={{ width: `${getPercent(riskDistribution.rsii)}%` }} />
         </div>
 
         <div className="risk-row">
           <span>RsIII</span>
-          <strong>{getPercent(riskStats.rsiii)}%</strong>
+          <strong>{getPercent(riskDistribution.rsiii)}%</strong>
         </div>
         <div className="risk-bar yellow">
-          <div style={{ width: `${getPercent(riskStats.rsiii)}%` }} />
+          <div style={{ width: `${getPercent(riskDistribution.rsiii)}%` }} />
         </div>
       </section>
 

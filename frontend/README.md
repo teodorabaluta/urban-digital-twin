@@ -32,8 +32,8 @@ frontend/
 ## How it works
 
 1. `App.jsx` starts on the dashboard. Every module button currently opens the Risk Analysis view (the other modules are placeholders).
-2. On load it calls `GET {API_URL}/api/risk-buildings` and stores the list (a non-list response is treated as empty).
-3. Filtering by sector and address is done in the browser.
+2. On load it calls `GET {API_URL}/api/risk-buildings` (a non-list response is treated as empty) and `GET {API_URL}/api/epicenters`; the epicenter dropdown and map marker come from the latter (no hardcoded coordinates).
+3. Filtering by sector and address is done in the browser. The risk distribution (RsI/RsII/RsIII percentages) of the filtered buildings is computed by the AI service through `POST {API_URL}/api/risk-stats` (debounced 300 ms).
 4. "Simulate" sends `POST {API_URL}/api/simulations/earthquake` with `{ magnitude, epicenter }`. The returned buildings (with `impact_level`) replace the displayed ones and are recolored on the map; the epicenter and 50/100/150/200 km circles are drawn.
 
 ## Configuration
