@@ -116,6 +116,40 @@ export const translations = {
       toolNone: 'Browse',
       toolClosure: 'Road closure',
       toolSpeed: 'Speed limit',
+      toolArea: 'Area closure',
+      selectPointB:
+        'Click a second point on the same road to define the section.',
+      bothDirections: 'Both directions',
+      direction: 'Affected direction',
+      howToUse: 'How to use this tool',
+      closureGuideIntro:
+        'Block a road section and estimate where its traffic will reroute.',
+      closureGuide1: 'Click the road to place the start point A.',
+      closureGuide2:
+        'Click again along the same connected street to place endpoint B.',
+      closureGuide3:
+        'Choose the affected direction, review the section, then confirm the closure.',
+      speedGuideIntro:
+        'Set a maximum speed while keeping the selected road open.',
+      speedGuide1: 'Click the road to place the start point A.',
+      speedGuide2:
+        'Click again along the same connected street to place endpoint B.',
+      speedGuide3:
+        'Choose a speed and direction, review the estimated travel time, then confirm.',
+      areaGuideIntro: 'Close roads inside a circular area.',
+      areaGuide1: 'Adjust the radius to cover the area you want to restrict.',
+      areaGuide2: 'Click the map to place the circle center.',
+      areaGuide3:
+        'Review the circle on the map, then confirm the area closure.',
+      confirm: 'Confirm',
+      cancel: 'Cancel',
+      edit: 'Edit',
+      estimatedTravelTime: 'Estimated network travel time: {value} h',
+      restrictedLength: 'Restricted road length: {value} m',
+      affectedSegments: 'Affected road segments: {value}',
+      newlyCongested: 'Newly congested segments: {value}',
+      originalSpeed: 'Original limit: {value} km/h',
+      travelTimes: 'Section travel time {before} s → {after} s',
       radius: 'Radius: {value} m',
       maxSpeed: 'Speed limit: {value} km/h',
       closureItem: 'Closure, {radius} m',
@@ -265,6 +299,39 @@ export const translations = {
       toolNone: 'Navigare',
       toolClosure: 'Închidere de drum',
       toolSpeed: 'Limită de viteză',
+      toolArea: 'Închidere de zonă',
+      selectPointB:
+        'Alege al doilea punct pe același drum pentru a defini tronsonul.',
+      bothDirections: 'Ambele sensuri',
+      direction: 'Sens afectat',
+      howToUse: 'Cum folosești această unealtă',
+      closureGuideIntro:
+        'Închide un tronson și estimează pe unde se va redistribui traficul.',
+      closureGuide1: 'Apasă pe drum pentru a plasa punctul de început A.',
+      closureGuide2:
+        'Apasă din nou pe aceeași stradă conectată pentru punctul B.',
+      closureGuide3:
+        'Alege sensul afectat, verifică tronsonul și confirmă închiderea.',
+      speedGuideIntro:
+        'Setează viteza maximă fără să închizi tronsonul selectat.',
+      speedGuide1: 'Apasă pe drum pentru a plasa punctul de început A.',
+      speedGuide2:
+        'Apasă din nou pe aceeași stradă conectată pentru punctul B.',
+      speedGuide3:
+        'Alege viteza și sensul, verifică timpul estimat și confirmă.',
+      areaGuideIntro: 'Închide drumurile aflate într-o zonă circulară.',
+      areaGuide1: 'Ajustează raza pentru a cuprinde zona dorită.',
+      areaGuide2: 'Apasă pe hartă pentru a plasa centrul cercului.',
+      areaGuide3: 'Verifică cercul pe hartă și confirmă închiderea zonei.',
+      confirm: 'Confirmă',
+      cancel: 'Anulează',
+      edit: 'Editează',
+      estimatedTravelTime: 'Timp estimat de călătorie în rețea: {value} h',
+      restrictedLength: 'Lungime restricționată: {value} m',
+      affectedSegments: 'Segmente de drum afectate: {value}',
+      newlyCongested: 'Segmente nou congestionate: {value}',
+      originalSpeed: 'Limită inițială: {value} km/h',
+      travelTimes: 'Timp pe tronson {before} s → {after} s',
       radius: 'Rază: {value} m',
       maxSpeed: 'Limită de viteză: {value} km/h',
       closureItem: 'Închidere, {radius} m',

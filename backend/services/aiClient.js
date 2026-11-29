@@ -4,7 +4,11 @@ async function callAi(path, options) {
   const response = await fetch(`${AI_SERVICE_URL}${path}`, options)
 
   if (!response.ok) {
-    throw new Error(`AI service responded with ${response.status}`)
+    const data = await response.json().catch(() => null)
+    throw Object.assign(new Error(`AI service responded with ${response.status}`), {
+      status: response.status,
+      data,
+    })
   }
 
   return response.json()

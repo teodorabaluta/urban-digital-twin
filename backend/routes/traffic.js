@@ -54,11 +54,15 @@ router.post('/state', async (req, res) => {
   if (!Array.isArray(closures) || !Array.isArray(speedZones)) {
     return res.status(400).json({ error: 'closures and speedZones must be arrays.' })
   }
+  if (!Array.isArray(req.body.restrictions ?? []) || (req.body.restrictions ?? []).length > 20) {
+    return res.status(400).json({ error: 'restrictions must be an array of at most 20 items.' })
+  }
 
   try {
     res.json(
       await postAi('/traffic/state', {
         hour,
+        restrictions: req.body.restrictions ?? [],
         closures: closures.map(({ lat, lon, radiusM }) => ({
           lat,
           lon,
@@ -75,6 +79,18 @@ router.post('/state', async (req, res) => {
   } catch (error) {
     console.error('Traffic state error:', error)
     res.status(502).json({ error: 'Traffic service unavailable' })
+  }
+})
+
+router.post('/section', async (req, res) => {
+  const { a, b } = req.body ?? {}
+  const validPoint = (point) => point && Number.isFinite(point.lat) && Number.isFinite(point.lon)
+  if (!validPoint(a) || !validPoint(b)) return res.status(400).json({ error: 'Two valid points are required.' })
+  try {
+    res.json(await postAi('/traffic/section', { a, b }))
+  } catch (error) {
+    const status = error.status ?? 502
+    res.status(status).json({ error: error.data?.detail?.code ?? 'Traffic section unavailable' })
   }
 })
 

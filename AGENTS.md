@@ -10,7 +10,7 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - `ai/`: Python 3.12 + FastAPI, port 8000. Owns all analysis logic: earthquake impact (`impact.py`: Haversine distance, risk-class normalization, age/risk factors, impact levels, score, text assessment), risk-class statistics (`stats.py`) and the epicenter definitions (`GET /epicenters`). Backend and frontend must not reimplement or hardcode any of it.
 - `frontend/`: React 19 + Vite (ESM), react-map-gl/MapLibre, served by nginx in Docker (host 8080).
 - Frontend module URLs are defined in `frontend/src/routing.js`; preserve direct navigation and browser history when adding flows. nginx serves the SPA entry point for module paths.
-- Traffic Intelligence: `ai/traffic.py` owns the modelled traffic (OSM roads in `data/roads.json`, regenerate with `python ai/scripts/fetch_roads.py`; hourly profile, closures, speed zones, hotspots), exposed via `/traffic/*` and the backend `/api/traffic/*`. Live mode shows TomTom flow tiles proxied by `backend/routes/traffic.js` (`TOMTOM_API_KEY`, never exposed to the browser). Simulated traffic is modelled, not real-time; say so in UI and docs.
+- Traffic Intelligence: `ai/traffic_model.py` owns OSM ways, demand and baseline speed; `ai/roadgraph.py` builds directed connectivity, snapping and A*; `ai/restrictions.py` applies graph restrictions; `ai/traffic.py` exposes modeled state and hotspots. Section selection is `/traffic/section` and `/api/traffic/section`; state accepts a `restrictions` list. Live mode shows TomTom flow tiles proxied by `backend/routes/traffic.js` (`TOMTOM_API_KEY`, never exposed to the browser). Simulated traffic is modeled, not real-time; say so in UI and docs.
 - `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
 - `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
 
@@ -27,7 +27,7 @@ cd ai && pip install -r requirements.txt && uvicorn main:app --port 8000  # AI s
 cd frontend && npm run lint && npm run build # frontend checks
 ```
 
-There are no automated tests; validate with `npm run lint`, `npm run build` and `docker compose build`/`up`, then `curl http://localhost:5000/api/risk-buildings`.
+Run traffic unit tests with `python -m unittest discover ai`; validate frontend changes with `npm run format`, `npm run lint` and `npm run build`, then `docker compose build`.
 
 ## Conventions
 
@@ -47,6 +47,7 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 ## Git
 
 - Branches: `main` (stable) -> `develop` -> `feature/*`. Work on `feature/*`.
+- Commit docs (`README.md`, `AGENTS.md`) together with the feature they describe, in the same commit; never make a separate docs commit for the same functionality.
 - After every change, run `git add` on the touched files (owner's request). Do not commit or push unless asked.
 - Commit messages: English, start with a lowercase letter, short (max 10 words). No `Co-authored-by` trailers: commits must show only the repo owner as author.
 - Repo-local git identity: `diana389 <sg22dia@gmail.com>` (set with `git config --local`).

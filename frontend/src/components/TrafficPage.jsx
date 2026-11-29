@@ -22,8 +22,9 @@ function TrafficPage({ setActiveModule }) {
   const [view, setView] = useState('congestion')
   const [tool, setTool] = useState('none')
   const [radiusM, setRadiusM] = useState(600)
-  const [maxSpeed, setMaxSpeed] = useState(30)
   const [restrictions, setRestrictions] = useState([])
+  const [pending, setPending] = useState(null)
+  const [selection, setSelection] = useState([])
   const [focus, setFocus] = useState(null)
   const [mode, setMode] = useState('simulation')
   const [liveAvailable, setLiveAvailable] = useState(false)
@@ -53,20 +54,7 @@ function TrafficPage({ setActiveModule }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({
-          hour,
-          closures: restrictions
-            .filter((item) => item.type === 'closure')
-            .map(({ lat, lon, radiusM }) => ({ lat, lon, radiusM })),
-          speedZones: restrictions
-            .filter((item) => item.type === 'speed')
-            .map(({ lat, lon, radiusM, maxSpeed }) => ({
-              lat,
-              lon,
-              radiusM,
-              maxSpeed,
-            })),
-        }),
+        body: JSON.stringify({ hour, restrictions }),
       })
         .then((data) => {
           setState(data)
@@ -86,12 +74,41 @@ function TrafficPage({ setActiveModule }) {
     }
   }, [hour, restrictions])
 
-  const addRestriction = ({ lat, lon }) => {
+  const addRestriction = async (point) => {
     if (restrictions.length >= MAX_RESTRICTIONS) return
-    setRestrictions((current) => [
-      ...current,
-      { id: Date.now(), type: tool, lat, lon, radiusM, maxSpeed },
-    ])
+    if (tool === 'area') {
+      setPending({
+        id: `${Date.now()}`,
+        type: 'area',
+        lat: point.lat,
+        lon: point.lon,
+        radius_m: radiusM,
+        direction: 'both',
+      })
+      return
+    }
+    const next = [...selection, point]
+    setSelection(next)
+    if (next.length < 2) return
+    try {
+      const section = await fetchJson('/api/traffic/section', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ a: next[0], b: next[1] }),
+      })
+      setPending({
+        id: `${Date.now()}`,
+        type: tool,
+        a: section.a,
+        b: section.b,
+        section,
+        direction: 'both',
+        max_speed: 30,
+      })
+    } catch {
+      setStatus('error')
+    }
+    setSelection([])
   }
 
   const removeRestriction = (id) =>
@@ -120,6 +137,20 @@ function TrafficPage({ setActiveModule }) {
       : status === 'loading'
         ? { type: 'info', text: t('traffic.loading') }
         : null
+
+  const guideSteps =
+    tool === 'closure'
+      ? [1, 2, 3].map((step) => t(`traffic.closureGuide${step}`))
+      : tool === 'speed'
+        ? [1, 2, 3].map((step) => t(`traffic.speedGuide${step}`))
+        : tool === 'area'
+          ? [1, 2, 3].map((step) => t(`traffic.areaGuide${step}`))
+          : []
+  const activeGuideStep = pending
+    ? 3
+    : tool === 'area' || selection.length > 0
+      ? 2
+      : 1
 
   return (
     <div className="app-shell">
@@ -185,7 +216,7 @@ function TrafficPage({ setActiveModule }) {
 
               <label className="filter-label">{t('traffic.view')}</label>
               <select
-                className="filter-input"
+                className="filter-input traffic-view-select"
                 value={view}
                 onChange={(e) => setView(e.target.value)}
               >
@@ -211,7 +242,7 @@ function TrafficPage({ setActiveModule }) {
         </section>
 
         {!live && summary && (
-          <section className="panel">
+          <section className="panel traffic-summary-panel">
             <h2>{t('traffic.summary')}</h2>
 
             <div className="stats-grid">
@@ -239,78 +270,300 @@ function TrafficPage({ setActiveModule }) {
               </div>
             </div>
 
-            <p>{t('traffic.congestedKm', { value: summary.congestedKm })}</p>
-            {summary.closedSegments > 0 && (
-              <p>
-                {t('traffic.closedRoads', { value: summary.closedSegments })}
-              </p>
-            )}
+            <ul className="traffic-summary-details">
+              <li>
+                {t('traffic.congestedKm', { value: summary.congestedKm })}
+              </li>
+              <li>
+                {t('traffic.estimatedTravelTime', {
+                  value: summary.estimatedTravelTimeHours,
+                })}
+                {baseline &&
+                  ` (${t('traffic.before')}: ${baseline.estimatedTravelTimeHours} h)`}
+              </li>
+              <li>
+                {t('traffic.affectedSegments', {
+                  value: state.affectedRoadSegments ?? 0,
+                })}
+              </li>
+              <li>
+                {t('traffic.restrictedLength', {
+                  value: state.restrictedLengthM ?? 0,
+                })}
+              </li>
+              <li>
+                {t('traffic.newlyCongested', {
+                  value: state.newlyCongestedSegments ?? 0,
+                })}
+              </li>
+              {summary.closedSegments > 0 && (
+                <li>
+                  {t('traffic.closedRoads', {
+                    value: summary.closedSegments,
+                  })}
+                </li>
+              )}
+            </ul>
           </section>
         )}
 
         {!live && (
-          <section className="panel">
+          <section className="panel traffic-restrictions-panel">
             <h2>{t('traffic.restrictions')}</h2>
-            <p>{t('traffic.restrictionHint')}</p>
+            <p className="traffic-restriction-intro">
+              {t('traffic.restrictionHint')}
+            </p>
 
-            <div className="layer-buttons">
+            <div className="layer-buttons traffic-tool-buttons">
               {[
                 ['none', 'toolNone'],
                 ['closure', 'toolClosure'],
                 ['speed', 'toolSpeed'],
+                ['area', 'toolArea'],
               ].map(([key, label]) => (
                 <button
                   key={key}
                   className={tool === key ? 'active' : ''}
-                  onClick={() => setTool(key)}
+                  onClick={() => {
+                    setTool(key)
+                    setSelection([])
+                    if (pending) setPending(null)
+                  }}
                 >
+                  <span
+                    className={`traffic-tool-icon traffic-tool-icon-${key}`}
+                    aria-hidden="true"
+                  >
+                    {key === 'closure'
+                      ? '⛔'
+                      : key === 'speed'
+                        ? '30'
+                        : key === 'area'
+                          ? '◌'
+                          : '↖'}
+                  </span>
                   {t(`traffic.${label}`)}
                 </button>
               ))}
             </div>
 
-            <label className="filter-label">
-              {t('traffic.radius', { value: radiusM })}
-            </label>
-            <input
-              type="range"
-              min="200"
-              max="3000"
-              step="100"
-              value={radiusM}
-              onChange={(e) => setRadiusM(Number(e.target.value))}
-              className="simulation-slider"
-            />
+            {guideSteps.length > 0 && (
+              <div
+                className={`traffic-tool-guide traffic-guide-${tool}`}
+                aria-live="polite"
+              >
+                <div className="traffic-guide-heading">
+                  <span className="traffic-guide-icon" aria-hidden="true">
+                    {tool === 'closure' ? '⛔' : tool === 'speed' ? '30' : '◌'}
+                  </span>
+                  <div>
+                    <strong>{t('traffic.howToUse')}</strong>
+                    <p>{t(`traffic.${tool}GuideIntro`)}</p>
+                  </div>
+                </div>
+                <ol className="traffic-guide-steps">
+                  {guideSteps.map((step, index) => {
+                    const stepNumber = index + 1
+                    const stepState =
+                      stepNumber === activeGuideStep
+                        ? 'current'
+                        : stepNumber < activeGuideStep
+                          ? 'complete'
+                          : 'upcoming'
+                    return (
+                      <li
+                        className={`traffic-guide-step is-${stepState}`}
+                        key={step}
+                      >
+                        <span>
+                          {stepNumber < activeGuideStep ? '✓' : stepNumber}
+                        </span>
+                        <p>{step}</p>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
+            )}
 
-            {tool === 'speed' && (
+            {tool === 'area' && (
               <>
                 <label className="filter-label">
-                  {t('traffic.maxSpeed', { value: maxSpeed })}
+                  {t('traffic.radius', {
+                    value:
+                      pending?.type === 'area' ? pending.radius_m : radiusM,
+                  })}
                 </label>
                 <input
                   type="range"
-                  min="10"
-                  max="50"
-                  step="10"
-                  value={maxSpeed}
-                  onChange={(e) => setMaxSpeed(Number(e.target.value))}
+                  min="200"
+                  max="3000"
+                  step="100"
+                  value={pending?.type === 'area' ? pending.radius_m : radiusM}
+                  onChange={(e) => {
+                    const nextRadius = Number(e.target.value)
+                    setRadiusM(nextRadius)
+                    if (pending?.type === 'area') {
+                      setPending({ ...pending, radius_m: nextRadius })
+                    }
+                  }}
                   className="simulation-slider"
                 />
               </>
             )}
 
+            {pending && (
+              <div className="traffic-pending-card">
+                <div className="traffic-restriction-heading">
+                  <span className="traffic-type-badge">
+                    {pending.type === 'area'
+                      ? t('traffic.toolArea')
+                      : pending.type === 'closure'
+                        ? t('traffic.toolClosure')
+                        : t('traffic.toolSpeed')}
+                  </span>
+                  {pending.section && (
+                    <strong>
+                      {pending.section.name || t('traffic.unnamedStreet')}
+                    </strong>
+                  )}
+                </div>
+                {pending.section && (
+                  <p className="traffic-config-detail">
+                    {pending.section.lengthM} m ·{' '}
+                    {t('traffic.originalSpeed', {
+                      value:
+                        pending.section.originalSpeedKmh ??
+                        pending.section.assumedSpeedKmh,
+                    })}
+                  </p>
+                )}
+                {pending.section && (
+                  <p className="traffic-travel-time-detail">
+                    {t('traffic.travelTimes', {
+                      before: Math.round(
+                        (pending.section.lengthM /
+                          pending.section.assumedSpeedKmh) *
+                          3.6,
+                      ),
+                      after: Math.round(
+                        (pending.section.lengthM /
+                          Math.min(
+                            pending.section.assumedSpeedKmh,
+                            pending.max_speed ??
+                              pending.section.assumedSpeedKmh,
+                          )) *
+                          3.6,
+                      ),
+                    })}
+                  </p>
+                )}
+                {pending.type === 'speed' && (
+                  <label className="traffic-control-label">
+                    {t('traffic.maxSpeed', { value: pending.max_speed })}
+                    <select
+                      className="filter-input"
+                      value={pending.max_speed}
+                      onChange={(e) =>
+                        setPending({
+                          ...pending,
+                          max_speed: Number(e.target.value),
+                        })
+                      }
+                    >
+                      {[10, 20, 30, 40, 50].map((value) => (
+                        <option key={value} value={value}>
+                          {value} km/h
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {pending.type !== 'area' && (
+                  <label className="traffic-control-label">
+                    {t('traffic.direction')}
+                    <select
+                      className="filter-input"
+                      value={pending.direction}
+                      onChange={(e) =>
+                        setPending({ ...pending, direction: e.target.value })
+                      }
+                    >
+                      <option value="both">
+                        {t('traffic.bothDirections')}
+                      </option>
+                      <option value="ab">A → B</option>
+                      <option value="ba">B → A</option>
+                    </select>
+                  </label>
+                )}
+                <div className="traffic-config-actions">
+                  <button
+                    className="traffic-action traffic-action-primary"
+                    onClick={() => {
+                      setRestrictions((current) =>
+                        pending.editing
+                          ? current.map((item) =>
+                              item.id === pending.id
+                                ? Object.fromEntries(
+                                    Object.entries(pending).filter(
+                                      ([key]) => key !== 'editing',
+                                    ),
+                                  )
+                                : item,
+                            )
+                          : [
+                              ...current,
+                              Object.fromEntries(
+                                Object.entries(pending).filter(
+                                  ([key]) => key !== 'editing',
+                                ),
+                              ),
+                            ],
+                      )
+                      setPending(null)
+                      setTool('none')
+                    }}
+                  >
+                    {t('traffic.confirm')}
+                  </button>
+                  <button
+                    className="traffic-action traffic-action-secondary"
+                    onClick={() => setPending(null)}
+                  >
+                    {t('traffic.cancel')}
+                  </button>
+                </div>
+              </div>
+            )}
+            {selection.length > 0 && (
+              <p className="traffic-selection-hint">
+                <span>A</span>
+                {t('traffic.selectPointB')}
+              </p>
+            )}
             {restrictions.map((item) => (
-              <div className="risk-row" key={item.id}>
-                <span>
-                  {item.type === 'closure'
-                    ? t('traffic.closureItem', { radius: item.radiusM })
-                    : t('traffic.speedItem', {
-                        speed: item.maxSpeed,
-                        radius: item.radiusM,
-                      })}
+              <div
+                className={`traffic-restriction-row traffic-row-${item.type}`}
+                key={item.id}
+              >
+                <span className="traffic-restriction-copy">
+                  <i className="traffic-restriction-dot" aria-hidden="true" />
+                  {item.type === 'area'
+                    ? t('traffic.closureItem', { radius: item.radius_m })
+                    : `${item.section?.name || t('traffic.unnamedStreet')} · ${item.type === 'closure' ? t('traffic.toolClosure') : `${item.max_speed} km/h`} · ${item.section?.lengthM} m`}
                 </span>
                 <button
-                  className="link-button"
+                  className="link-button traffic-row-action"
+                  onClick={() => {
+                    setPending({ ...item, editing: true })
+                    setTool(item.type)
+                  }}
+                >
+                  {t('traffic.edit')}
+                </button>
+                <button
+                  className="link-button traffic-row-action"
                   onClick={() => removeRestriction(item.id)}
                 >
                   {t('traffic.remove')}
@@ -386,6 +639,8 @@ function TrafficPage({ setActiveModule }) {
           restrictions={restrictions}
           tool={live ? 'none' : tool}
           onMapClick={addRestriction}
+          pending={pending}
+          selection={selection}
           hotspots={state?.hotspots ?? []}
           focus={focus}
           live={live}

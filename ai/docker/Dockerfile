@@ -7,7 +7,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py impact.py stats.py traffic.py ./
+COPY main.py impact.py stats.py traffic.py traffic_model.py roadgraph.py restrictions.py ./
 
 RUN useradd --no-create-home appuser
 USER appuser

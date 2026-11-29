@@ -20,7 +20,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 
 ## Features
 
-- **Dashboard** with modules: Risk Analysis and Traffic Intelligence (implemented: live TomTom traffic mode, hourly modelled traffic map, congestion hotspots, road-closure and speed-limit simulation), Environmental Monitoring, Emergency Response (placeholders for future work).
+- **Dashboard** with modules: Risk Analysis and Traffic Intelligence (live TomTom layer, hourly modelled map, congestion hotspots, graph-based road closures, speed limits and circular area closures), Environmental Monitoring, Emergency Response (placeholders for future work).
 - **Responsive, resizable side panel**: its initial width and text size follow the screen size (1x up to 1920 px, 1.5x at 3840 px, also applied to the menu, headers and details panel), and it can be dragged (or resized with the arrow keys; double-click resets) - resizing changes the layout only (text size stays fixed and follows the screen, so a wider panel fits more per line). The width is saved in localStorage.
 - **Interactive map** (MapLibre GL + MapTiler) showing buildings at seismic risk, colored by risk class.
 - **Filtering** by sector and address search.
@@ -51,6 +51,8 @@ flowchart LR
 ```
 
 The frontend is a static app served by nginx; the browser calls the backend API directly (the API URL is fixed at build time through `VITE_API_URL`).
+
+Traffic restrictions use the OSM road geometries and directed connectivity in `data/roads.json`. Road Closure and Speed Limit share a two-click A/B selector; the AI service snaps both clicks to a road and returns a connected polyline section. Area Closure remains a circular selector. Confirmed restrictions are applied to the graph: closures remove affected directed edges and incremental A* assignments redistribute modeled demand; speed limits cap congested speed only when binding and retain routing availability. Closure effects take priority over overlapping speed limits. These are modeled estimates based on a typical hourly demand profile, not predictions from live traffic. The current model approximates demand at OSM-way level, treats a partially closed graph edge as unavailable for routing, and selects an area way when one of its vertices falls inside the circle.
 
 ## Flow diagrams
 
@@ -333,11 +335,13 @@ Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (
 
 - `GET /api/traffic/live/status` and `GET /api/traffic/live/tiles/{z}/{x}/{y}.png`: live mode availability and TomTom flow tiles (`503` without key).
 - `GET /api/traffic/roads`: road segments (`id`, `name`, `highway`, `coords`...), cached.
-- `POST /api/traffic/state`: body `{ "hour": 8, "closures": [{ "lat", "lon", "radiusM" }], "speedZones": [{ "lat", "lon", "radiusM", "maxSpeed" }] }`. Returns per-road `speed[]`, `level[]` (0 free ... 3 severe, 4 closed) and `delta[]` aligned with the roads list, a `summary`, a `baseline` (when restrictions exist) and the top congestion `hotspots`. Invalid hour returns `400`.
+- `POST /api/traffic/section`: body `{ "a": { "lat", "lon" }, "b": { "lat", "lon" } }`. Snaps both points (within 150 m) and returns the connected same-street OSM polyline, partial endpoint fractions, length, speed metadata and legal directions. Invalid or disconnected selections return `422`.
+- `POST /api/traffic/state`: body `{ "hour": 8, "restrictions": [{ "id", "type": "closure|speed|area", "direction": "both|ab|ba", "a", "b", "max_speed" }] }`; area restrictions use `lat`, `lon`, `radius_m`. The legacy `closures` and `speedZones` arrays remain accepted. The response includes per-road speed/level/delta, modeled before/after summaries, hotspots, impact estimates, affected segment counts and restricted length.
+- Run focused AI graph tests with `python -m unittest discover ai -v`.
 
 ### AI service (`ai/`)
 
-- `GET /traffic/roads`, `POST /traffic/state`: the traffic endpoints above (`503` if `roads.json` is missing).
+- `GET /traffic/roads`, `POST /traffic/section`, `POST /traffic/state`: the traffic endpoints above (`503` if `roads.json` is missing).
 - `GET /health`: `{ "status": "ok" }`.
 - `GET /epicenters`: list of epicenters (`key`, `name`, `latitude`, `longitude`); the single source of truth, also exposed by the backend as `GET /api/epicenters`.
 - `POST /stats/risk-classes`: body `{ "risk_classes": [...] }`; returns counts and RsI/RsII/RsIII percentages (backend: `POST /api/risk-stats`).

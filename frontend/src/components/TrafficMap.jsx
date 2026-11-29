@@ -34,6 +34,8 @@ function TrafficMap({
   hotspots,
   focus,
   live,
+  pending,
+  selection = [],
 }) {
   const mapRef = useRef(null)
 
@@ -65,19 +67,36 @@ function TrafficMap({
     [roads, state, view],
   )
 
-  const restrictionsGeoJson = useMemo(
-    () => ({
-      type: 'FeatureCollection',
-      features: restrictions.map((item) => ({
-        ...createCircle(
-          { latitude: item.lat, longitude: item.lon },
-          item.radiusM / 1000,
-        ),
-        properties: { type: item.type },
-      })),
-    }),
-    [restrictions],
-  )
+  const restrictionFeatures = [
+    ...restrictions,
+    ...(pending ? [pending] : []),
+  ].flatMap((item) => {
+    if (item.type === 'area')
+      return [
+        {
+          ...createCircle(
+            { latitude: item.lat, longitude: item.lon },
+            item.radius_m / 1000,
+          ),
+          properties: { kind: 'area' },
+        },
+      ]
+    if (!item.section?.coords) return []
+    return [
+      {
+        type: 'Feature',
+        geometry: {
+          type: 'LineString',
+          coordinates: item.section.coords.map(([lat, lon]) => [lon, lat]),
+        },
+        properties: { kind: item.type },
+      },
+    ]
+  })
+  const restrictionsGeoJson = {
+    type: 'FeatureCollection',
+    features: restrictionFeatures,
+  }
 
   useEffect(() => {
     if (focus) {
@@ -175,13 +194,7 @@ function TrafficMap({
             id="restriction-fill"
             type="fill"
             paint={{
-              'fill-color': [
-                'match',
-                ['get', 'type'],
-                'closure',
-                '#111827',
-                '#2563eb',
-              ],
+              'fill-color': '#7c3aed',
               'fill-opacity': 0.12,
             }}
           />
@@ -191,16 +204,100 @@ function TrafficMap({
             paint={{
               'line-color': [
                 'match',
-                ['get', 'type'],
+                ['get', 'kind'],
                 'closure',
-                '#111827',
+                '#dc2626',
+                'speed',
                 '#2563eb',
+                '#7c3aed',
               ],
+              'line-width': ['match', ['get', 'kind'], 'area', 2, 8],
+              'line-dasharray': [
+                'match',
+                ['get', 'kind'],
+                'closure',
+                [1, 1],
+                'area',
+                [2, 2],
+                [1, 0],
+              ],
+            }}
+          />
+          <Layer
+            id="restriction-closure-core"
+            type="line"
+            filter={['==', ['get', 'kind'], 'closure']}
+            paint={{
+              'line-color': '#fff',
               'line-width': 2,
-              'line-dasharray': [2, 2],
+              'line-dasharray': [1, 1],
             }}
           />
         </Source>
+
+        {[
+          ...restrictions.flatMap((item) =>
+            item.section
+              ? [
+                  {
+                    point: { lat: item.section.a.lat, lon: item.section.a.lon },
+                    label: 'A',
+                  },
+                  {
+                    point: { lat: item.section.b.lat, lon: item.section.b.lon },
+                    label: 'B',
+                  },
+                  {
+                    point: item.section.middle,
+                    label:
+                      item.type === 'closure' ? '⛔' : `${item.max_speed} km/h`,
+                  },
+                ]
+              : [],
+          ),
+          ...selection.map((point, index) => ({
+            point,
+            label: index === 0 ? 'A' : 'B',
+          })),
+          ...(pending?.section
+            ? [
+                {
+                  point: {
+                    lat: pending.section.a.lat,
+                    lon: pending.section.a.lon,
+                  },
+                  label: 'A',
+                },
+                {
+                  point: {
+                    lat: pending.section.b.lat,
+                    lon: pending.section.b.lon,
+                  },
+                  label: 'B',
+                },
+              ]
+            : []),
+          ...(pending?.section?.middle
+            ? [
+                {
+                  point: pending.section.middle,
+                  label:
+                    pending.type === 'closure'
+                      ? '⛔'
+                      : `${pending.max_speed} km/h`,
+                },
+              ]
+            : []),
+        ].map(({ point, label }, index) => (
+          <Marker
+            key={`restriction-${index}-${point.lat}`}
+            longitude={point.lon}
+            latitude={point.lat}
+            anchor="center"
+          >
+            <div className="restriction-marker">{label}</div>
+          </Marker>
+        ))}
 
         {!live &&
           hotspots.map((hotspot, index) => (

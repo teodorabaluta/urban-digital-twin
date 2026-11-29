@@ -117,6 +117,20 @@ body.resizing-sidebar {
   gap: 12px;
 }
 
+.traffic-summary-details {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding-left: 19px;
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.traffic-summary-details li::marker {
+  color: #93c5fd;
+}
+
 .stat-card {
   background: rgba(255, 255, 255, 0.1);
   border-radius: 12px;
@@ -353,6 +367,147 @@ body.resizing-sidebar {
 
 .filter-input option {
   color: #0f172a;
+}
+
+.simulation-slider {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 4px 0 10px;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  accent-color: #60a5fa;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.simulation-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border: 1px solid rgba(191, 219, 254, 0.18);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #3b82f6,
+    #60a5fa 45%,
+    rgba(148, 163, 184, 0.32)
+  );
+  box-shadow: inset 0 1px 2px rgba(2, 6, 23, 0.3);
+}
+
+.simulation-slider::-moz-range-track {
+  height: 6px;
+  border: 1px solid rgba(191, 219, 254, 0.18);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #3b82f6,
+    #60a5fa 45%,
+    rgba(148, 163, 184, 0.32)
+  );
+  box-shadow: inset 0 1px 2px rgba(2, 6, 23, 0.3);
+}
+
+.simulation-slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  appearance: none;
+  border: 3px solid #dbeafe;
+  border-radius: 50%;
+  background: #3b82f6;
+  box-shadow:
+    0 2px 8px rgba(2, 6, 23, 0.45),
+    0 0 0 3px rgba(59, 130, 246, 0.18);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.simulation-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 3px solid #dbeafe;
+  border-radius: 50%;
+  background: #3b82f6;
+  box-shadow:
+    0 2px 8px rgba(2, 6, 23, 0.45),
+    0 0 0 3px rgba(59, 130, 246, 0.18);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.simulation-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow:
+    0 2px 9px rgba(2, 6, 23, 0.5),
+    0 0 0 4px rgba(96, 165, 250, 0.24);
+}
+
+.simulation-slider:hover::-moz-range-thumb {
+  transform: scale(1.12);
+  box-shadow:
+    0 2px 9px rgba(2, 6, 23, 0.5),
+    0 0 0 4px rgba(96, 165, 250, 0.24);
+}
+
+.simulation-slider:focus-visible {
+  outline: none;
+}
+
+.simulation-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 4px #172554,
+    0 0 0 6px #93c5fd;
+}
+
+.simulation-slider:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 4px #172554,
+    0 0 0 6px #93c5fd;
+}
+
+.traffic-view-select {
+  min-height: 42px;
+  padding: 10px 40px 10px 13px;
+  border-color: rgba(191, 219, 254, 0.18);
+  border-radius: 10px;
+  background-color: rgba(15, 23, 42, 0.38);
+  color: #f1f5f9;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.traffic-view-select:hover {
+  border-color: rgba(147, 197, 253, 0.55);
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+.traffic-view-select:focus-visible {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  outline: none;
+}
+
+.traffic-view-select option {
+  padding: 10px;
+  background: #172554;
+  color: #e2e8f0;
+}
+
+.traffic-view-select option:checked {
+  background: #2563eb;
+  color: #fff;
+}
+
+.traffic-view-select option:disabled {
+  color: #94a3b8;
 }
 
 .risk-row {
@@ -624,6 +779,462 @@ body.resizing-sidebar {
   flex-wrap: wrap;
   gap: 8px 14px;
   font-size: 13px;
+}
+
+.traffic-restrictions-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.traffic-restrictions-panel h2,
+.traffic-restrictions-panel p {
+  margin: 0;
+}
+
+.traffic-restriction-intro {
+  color: #cbd5e1 !important;
+  font-size: 13px;
+}
+
+.traffic-tool-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.traffic-tool-buttons button {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid rgba(191, 219, 254, 0.13);
+  background: rgba(15, 23, 42, 0.25);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.traffic-tool-buttons button:hover {
+  border-color: rgba(147, 197, 253, 0.55);
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.traffic-tool-buttons button.active {
+  border-color: #60a5fa;
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.24);
+}
+
+.traffic-tool-icon {
+  min-width: 23px;
+  height: 23px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  color: #dbeafe;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.traffic-tool-icon-speed {
+  width: 25px;
+  height: 25px;
+  border: 2px solid #ef4444;
+  border-radius: 50%;
+  background: white;
+  color: #111827;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.traffic-tool-icon-area {
+  border: 1px dashed #c4b5fd;
+  border-radius: 50%;
+}
+
+.traffic-tool-guide {
+  padding: 12px;
+  border: 1px solid rgba(147, 197, 253, 0.2);
+  border-left: 3px solid #60a5fa;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.27);
+}
+
+.traffic-guide-closure {
+  border-left-color: #f87171;
+}
+
+.traffic-guide-speed {
+  border-left-color: #60a5fa;
+}
+
+.traffic-guide-area {
+  border-left-color: #a78bfa;
+}
+
+.traffic-guide-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.traffic-guide-icon {
+  flex: 0 0 auto;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(191, 219, 254, 0.2);
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.14);
+  color: #dbeafe;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.traffic-guide-closure .traffic-guide-icon {
+  background: rgba(220, 38, 38, 0.16);
+}
+
+.traffic-guide-speed .traffic-guide-icon {
+  width: 35px;
+  height: 35px;
+  border: 2px solid #ef4444;
+  border-radius: 50%;
+  background: white;
+  color: #111827;
+  font-size: 11px;
+}
+
+.traffic-guide-area .traffic-guide-icon {
+  color: #c4b5fd;
+}
+
+.traffic-guide-heading strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.traffic-guide-heading p {
+  color: #cbd5e1 !important;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.traffic-guide-steps {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.traffic-guide-step {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #94a3b8;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.traffic-guide-step > span {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 50%;
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.traffic-guide-step p {
+  color: inherit !important;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.traffic-guide-step.is-current {
+  border-color: rgba(96, 165, 250, 0.2);
+  background: rgba(59, 130, 246, 0.12);
+  color: #e2e8f0;
+}
+
+.traffic-guide-step.is-current > span {
+  border-color: #60a5fa;
+  background: #2563eb;
+  color: white;
+}
+
+.traffic-guide-closure .traffic-guide-step.is-current > span {
+  border-color: #f87171;
+  background: #dc2626;
+}
+
+.traffic-guide-area .traffic-guide-step.is-current > span {
+  border-color: #c4b5fd;
+  background: #7c3aed;
+}
+
+.traffic-guide-step.is-complete {
+  color: #cbd5e1;
+}
+
+.traffic-guide-step.is-complete > span {
+  border-color: rgba(74, 222, 128, 0.4);
+  color: #4ade80;
+}
+
+.traffic-pending-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  border-radius: 13px;
+  background: linear-gradient(
+    145deg,
+    rgba(30, 58, 138, 0.32),
+    rgba(15, 23, 42, 0.42)
+  );
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.traffic-restriction-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: #f8fafc;
+  font-size: 14px;
+}
+
+.traffic-type-badge {
+  padding: 4px 8px;
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.traffic-config-detail,
+.traffic-travel-time-detail {
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.traffic-travel-time-detail {
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.22);
+  color: #bfdbfe;
+}
+
+.traffic-control-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.traffic-control-label .filter-input {
+  min-height: 40px;
+  padding: 9px 11px;
+  border-color: rgba(203, 213, 225, 0.2);
+  background: rgba(2, 6, 23, 0.35);
+  font: inherit;
+}
+
+.traffic-control-label .filter-input:focus-visible {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.traffic-config-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.traffic-action {
+  min-height: 39px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  transition: 0.18s ease;
+}
+
+.traffic-action-primary {
+  border: 1px solid #60a5fa;
+  background: #3b82f6;
+  color: white;
+}
+
+.traffic-action-primary:hover {
+  background: #2563eb;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.traffic-action-secondary {
+  border: 1px solid rgba(203, 213, 225, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+}
+
+.traffic-action-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.traffic-selection-hint {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  border-radius: 10px;
+  background: rgba(37, 99, 235, 0.13);
+  color: #dbeafe !important;
+  font-size: 12px;
+}
+
+.traffic-selection-hint span {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border-radius: 50%;
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 700;
+}
+
+.traffic-restriction-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 5px;
+  margin-top: 0;
+  padding: 9px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #e2e8f0;
+  font-size: 12px;
+}
+
+.traffic-restriction-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.traffic-restriction-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dc2626;
+  box-shadow: 0 0 8px rgba(220, 38, 38, 0.55);
+}
+
+.traffic-row-speed .traffic-restriction-dot {
+  background: #3b82f6;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.55);
+}
+.traffic-row-area .traffic-restriction-dot {
+  background: #a78bfa;
+  box-shadow: 0 0 8px rgba(167, 139, 250, 0.55);
+}
+
+.traffic-row-action {
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.traffic-row-action:hover {
+  background: rgba(96, 165, 250, 0.14);
+  color: #dbeafe;
+}
+
+.traffic-restrictions-panel .simulation-slider {
+  width: 100%;
+  accent-color: #60a5fa;
+  cursor: pointer;
+}
+
+.traffic-restrictions-panel .filter-label {
+  margin: 3px 0 0;
+  color: #cbd5e1;
+}
+
+.traffic-restrictions-panel .reset-button {
+  width: 100%;
+  min-height: 39px;
+  margin-top: 3px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 9px;
+  background: rgba(127, 29, 29, 0.18);
+  color: #fecaca;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.18s ease;
+}
+
+.traffic-restrictions-panel .reset-button:hover {
+  border-color: rgba(248, 113, 113, 0.7);
+  background: rgba(185, 28, 28, 0.3);
+}
+
+.traffic-tool-buttons button:focus-visible,
+.traffic-action:focus-visible,
+.traffic-row-action:focus-visible,
+.traffic-restrictions-panel .reset-button:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.restriction-marker {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 2px solid #b91c1c;
+  border-radius: 50%;
+  background: #fff;
+  color: #111827;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 1px 5px #0008;
+  white-space: nowrap;
 }
 
 .traffic-legend span {
