@@ -6,7 +6,6 @@ React single-page app for Urban Digital Twin. It shows seismic-risk buildings of
 
 - React 19, Vite
 - `react-map-gl` + MapLibre GL (map rendering, MapTiler vector style)
-- Leaflet / `react-leaflet` (installed, not the main map)
 - ESLint
 
 ## Structure
@@ -17,8 +16,8 @@ frontend/
 │   ├── Dockerfile        # multi-stage: Vite build -> nginx
 │   └── nginx.conf        # SPA fallback to index.html
 ├── public/               # static files (favicon, icons)
-├── assets/               # background image
 └── src/
+    ├── assets/           # background image (bundled by Vite)
     ├── main.jsx          # entrypoint
     ├── App.jsx           # global state, API calls, module routing
     ├── App.css
@@ -41,6 +40,7 @@ frontend/
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `VITE_API_URL` | `http://localhost:5000` | Backend base URL. Read at **build time**, so changing it requires a rebuild |
+| `VITE_MAPTILER_KEY` | - | MapTiler key for the map style (build time) |
 
 ## Running
 
@@ -75,5 +75,5 @@ docker build -f docker/Dockerfile --build-arg VITE_API_URL=https://api.example.c
 
 ## Notes
 
-- The MapTiler key for the map style is currently hardcoded in `RiskMap.jsx`.
+- The MapTiler key for the map style is read from `VITE_MAPTILER_KEY` at build time (Compose maps it from `MAPTILER_API_KEY`).
 - The Dockerfile copies explicit paths (`index.html`, `vite.config.js`, `public`, `src`); add new top-level files there if the build needs them.

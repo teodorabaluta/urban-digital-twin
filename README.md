@@ -140,8 +140,9 @@ urban-digital-twin/
 │   │   ├── riskZones.js      # GET /api/risk-buildings
 │   │   ├── simulations.js    # POST /api/simulations/earthquake (DB read + call to AI service)
 │   │   └── analytics.js      # GET /api/epicenters, POST /api/risk-stats (proxy to AI service)
-│   ├── services/aiClient.js  # HTTP client for the AI service
+│   ├── services/             # aiClient.js (AI HTTP client), buildingsRepository.js (DB queries)
 │   └── scripts/
+│       ├── importRiskBuildings.js
 │       └── geocodeRiskBuildings.js
 ├── ai/
 │   ├── docker/Dockerfile
@@ -164,7 +165,7 @@ urban-digital-twin/
 
 | Layer | Technologies |
 |-------|--------------|
-| Frontend | React 19, Vite, react-map-gl, MapLibre GL, Leaflet |
+| Frontend | React 19, Vite, react-map-gl, MapLibre GL |
 | Backend | Node.js 22, Express 5, pg, axios, dotenv |
 | AI service | Python 3.12, FastAPI, uvicorn |
 | Data | PostgreSQL 16 |
@@ -185,7 +186,7 @@ docker compose up -d --build
 |---------|-----|
 | Frontend | http://localhost:8080 |
 | Backend (API) | http://localhost:5000 |
-| AI service | http://localhost:8000 (docs at `/docs`) |
+| AI service | internal only (`http://ai:8000` inside Compose, not published on the host) |
 
 Useful commands:
 
@@ -194,6 +195,8 @@ docker compose logs -f backend     # backend logs
 docker compose down                # stop services
 docker compose down -v             # stop and delete database data
 ```
+
+**Makefile** (requires `make`): `make up` rebuilds `ai`, `backend` and `frontend` from scratch (stops them, removes their images with `docker rmi -f`, rebuilds, starts). The database is never recreated: it is started (and waited for) if it is not running, its volume is kept, `db/init.sql` is re-applied idempotently (creates the table if missing), and the CSV is imported only if `risk_buildings` is empty. Geocoding is not automatic (slow, needs a key): run `make geocode`. Other targets: `make stop`, `make logs`, `make ps`, `make import`.
 
 On first start, `db/init.sql` creates the (empty) `risk_buildings` table. See [Loading data and geocoding](#loading-data-and-geocoding).
 
@@ -260,9 +263,12 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 | `DB_HOST` / `DB_PORT` | backend | `db` / `5432` (Docker) | PostgreSQL connection |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | backend, db | `postgres` / `postgres` / `urban_digital_twin` | Database credentials; in Compose they can be overridden from a root `.env` |
 | `MAPTILER_API_KEY` | backend (geocoding script) | - | MapTiler key used for geocoding |
+| `CORS_ORIGINS` | backend | `http://localhost:8080,http://localhost:5173` | Comma-separated origins allowed to call the API |
+| `MAPTILER_ORIGIN` | backend (geocoding script) | `http://localhost:8080` | `Origin` header sent when geocoding, for keys restricted by origin |
 | `VITE_API_URL` | frontend (build time) | `http://localhost:5000` | API URL, baked into the bundle at build time |
+| `VITE_MAPTILER_KEY` | frontend (build time) | - | Map style key; in Compose it is taken from `MAPTILER_API_KEY` |
 
-`.env` files are git-ignored.
+`.env` files are git-ignored. The database is not published on the host and the AI service is internal, so the default `postgres` password is only reachable inside the Compose network; set `DB_PASSWORD` in `.env` before the **first** start for anything beyond local development.
 
 ## API
 
@@ -317,15 +323,20 @@ Table `risk_buildings`:
 
 ## Loading data and geocoding
 
-The database started with Docker is **empty**: `data/RiscSeismic.csv` has no coordinates, and the import is not automated in this repo. Steps:
+The database started with Docker is **empty**: `data/RiscSeismic.csv` has no coordinates, so loading takes two steps (run them with the stack up):
 
-1. Import the CSV into `risk_buildings` (mapping address, number, sector, year and risk class, and filling in `geocode_address_short`).
-2. Run geocoding (requires `MAPTILER_API_KEY`):
+1. Import the CSV into `risk_buildings` (street, number, sector, year, risk class, and `geocode_address_short`). It is mounted into the backend container at `/data`:
    ```bash
-   cd backend
-   node scripts/geocodeRiskBuildings.js
+   docker compose exec backend npm run import
    ```
-   The script geocodes rows without coordinates, accepts only results inside Bucharest, and records a status for each row.
+   It skips if the table already has rows; add `-- --reset` to truncate and re-import.
+2. Geocode (requires a `MAPTILER_API_KEY`, see below):
+   ```bash
+   docker compose exec backend npm run geocode
+   ```
+   The script geocodes rows without coordinates, accepts only results inside Bucharest, and records a status for each row. It is resumable: re-running only processes rows still without coordinates.
+
+**MapTiler key**: create a free account at https://cloud.maptiler.com and generate a key. Put `MAPTILER_API_KEY=...` in a root `.env` (git-ignored) so Compose passes it to the backend. Each developer can use their own free key; a shared team key also works but should be shared privately, never committed.
 
 ## Troubleshooting
 

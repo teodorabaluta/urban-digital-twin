@@ -27,13 +27,13 @@ ai/
 | POST | `/stats/risk-classes` | Distribution of buildings by seismic risk class |
 | POST | `/simulate/earthquake` | Run a simulation |
 
-Interactive docs: `http://localhost:8000/docs`.
+Interactive docs (when running the AI service locally): `http://localhost:8000/docs`. In Docker the service is **not published on the host**; only the backend reaches it at `http://ai:8000`.
 
 ### `GET /epicenters`
 
 ```json
 [{ "key": "vrancea", "name": "Vrancea", "latitude": 45.7, "longitude": 26.6 },
- { "key": "bucharest", "name": "București", "latitude": 44.4268, "longitude": 26.1025 }]
+ { "key": "bucharest", "name": "Bucharest", "latitude": 44.4268, "longitude": 26.1025 }]
 ```
 
 ### `POST /stats/risk-classes`
@@ -77,7 +77,7 @@ Response:
   "summary": { "magnitude": 7.4, "epicenter": "Vrancea", "epicenterKey": "vrancea",
                "total": 1, "critical": 1, "high": 0, "moderate": 0, "low": 0,
                "unknown": 0, "impactScore": 100 },
-  "assessment": { "title": "...", "riskLevel": "ridicat", "text": "...",
+  "assessment": { "title": "...", "riskLevel": "high", "text": "...",
                   "mostAffectedSectors": [["Sector 3", 1]],
                   "recommendations": ["..."], "oldCriticalBuildings": 1 },
   "buildings": [ { "id": 1, "normalized_risk": "HIGH", "impact_level": "critical",
@@ -92,17 +92,17 @@ Response:
 3. **Age factor**: before 1940 -> 1.2, before 1977 -> 0.9, before 1990 -> 0.6, later -> 0.35, unknown -> 0.6.
 4. **Local intensity**: `max(magnitude - min(distance_km / 180, 2.5), 0)`.
 5. **Damage index**: `intensity * risk_factor * age_factor` -> `critical` (>= 10), `high` (>= 7), `moderate` (>= 4), otherwise `low`.
-6. **Impact score** (0-100): average of weights `critical 1`, `high 0.75`, `moderate 0.45`, `low 0.15`; `riskLevel` is `ridicat` (>= 75), `mediu` (>= 45) or `redus`.
+6. **Impact score** (0-100): average of weights `critical 1`, `high 0.75`, `moderate 0.45`, `low 0.15`; `riskLevel` is `high` (>= 75), `medium` (>= 45) or `low`.
 
 `js_round` reproduces JavaScript `Math.round` so results match the original backend implementation exactly.
 
 ## Running
 
-With Docker (from the repo root):
+With Docker (from the repo root); the port is internal to the Compose network, so from the host use:
 
 ```bash
 docker compose up -d --build ai
-# http://localhost:8000
+docker compose exec ai python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/health').read())"
 ```
 
 Locally:
@@ -115,7 +115,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-Quick check:
+Quick check (local run):
 
 ```bash
 curl http://localhost:8000/health

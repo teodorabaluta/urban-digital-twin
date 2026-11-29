@@ -37,6 +37,8 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 - Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`). Never commit `.env` files, keys or passwords.
 - SQL queries use parameters (`$1`, ...) for any user-supplied value.
 - Keep changes small and targeted; do not reformat untouched files.
+- All user-facing text (UI, AI assessment, errors) is in English. Do not mix languages.
+- Frontend code is formatted with Prettier (`.prettierrc`): run `npm run format` and `npm run lint` in `frontend/` before finishing.
 - If you change the API, schema or startup steps, update `README.md` (including the Mermaid diagrams).
 
 ## Git
@@ -52,7 +54,7 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 - **Windows**: the repo contains `frontend/assets/Bucharest, Romania.jpeg:Zone.Identifier`, a name that is invalid on Windows. Do not restore it, and do not include its deletion in a commit by accident (it shows up as `D`).
 - **Git proxy**: the globally configured proxy (`prx-b05.orange.ro:8080`) may be unreachable; bypass it per command with `git -c http.proxy= -c https.proxy= ...`.
 - **Port 5000**: if `wslrelay` or a local backend holds the port, the browser cannot reach the container. Check this before debugging the frontend.
-- **Empty DB**: `risk_buildings` is created by `db/init.sql` but still needs a CSV import and geocoding (`backend/scripts/geocodeRiskBuildings.js`, with `MAPTILER_API_KEY`). A non-list API response must not break the UI.
+- **Empty DB**: `risk_buildings` is created by `db/init.sql`; fill it with `npm run import` then `npm run geocode` in the backend (needs `MAPTILER_API_KEY`). A non-list API response must not break the UI.
 - **PowerShell**: `${...}` inside double-quoted strings gets expanded; write JS template literals with the edit tool, not through shell commands.
 - **IntelliJ** does not pick up external file changes automatically; use `Ctrl+Alt+Y` (Reload All from Disk).
-- The MapTiler key for the map style is hardcoded in `frontend/src/components/RiskMap.jsx`; if you move it, use a `VITE_*` variable.
+- The MapTiler key for the map style comes from `VITE_MAPTILER_KEY` (build time); copy `.env.example` to `.env` and set `MAPTILER_API_KEY`. Do not hardcode keys.

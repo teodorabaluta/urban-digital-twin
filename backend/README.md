@@ -20,8 +20,10 @@ backend/
 │   ├── simulations.js            # POST /api/simulations/earthquake
 │   └── analytics.js              # GET /api/epicenters, POST /api/risk-stats (proxy to AI)
 ├── services/
-│   └── aiClient.js               # HTTP client for the AI service
+│   ├── aiClient.js               # HTTP client for the AI service
+│   └── buildingsRepository.js    # shared DB query for geocoded buildings
 └── scripts/
+    ├── importRiskBuildings.js    # loads data/RiscSeismic.csv into risk_buildings
     └── geocodeRiskBuildings.js   # fills latitude/longitude via MapTiler
 ```
 
@@ -57,6 +59,7 @@ The backend contains no impact logic; change it in `ai/impact.py`.
 | `PORT` | `5000` | HTTP port |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | - | PostgreSQL connection |
 | `AI_SERVICE_URL` | `http://localhost:8000` | AI service base URL (`http://ai:8000` in Compose) |
+| `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` | Allowed browser origins |
 | `MAPTILER_API_KEY` | - | Only for the geocoding script |
 
 Local `backend/.env` example:
@@ -88,11 +91,14 @@ npm install
 npm run dev        # nodemon; or: npm start
 ```
 
-## Geocoding script
+## Import and geocoding scripts
 
 ```bash
-node scripts/geocodeRiskBuildings.js
+npm run import              # CSV -> risk_buildings (skips if the table is not empty; --reset to redo)
+npm run geocode             # needs MAPTILER_API_KEY
 ```
+
+`import` reads `data/RiscSeismic.csv` (override with `CSV_PATH`), normalizes street, number, sector, year and risk class, and builds `geocode_address_short`.
 
 Geocodes rows with missing coordinates through MapTiler, accepts only results inside Bucharest, and stores `geocoding_status` (`success`, `failed`, `invalid`).
 
