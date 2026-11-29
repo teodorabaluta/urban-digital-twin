@@ -1,11 +1,12 @@
 # AI service
 
-Python / FastAPI service that owns the earthquake-impact logic of Urban Digital Twin. The backend sends it the buildings plus the scenario (magnitude, epicenter) and gets back per-building impact levels, a summary and a text assessment.
+Python / FastAPI service that owns earthquake, traffic and environmental calculation logic for Urban Digital Twin.
 
 ## Stack
 
 - Python 3.12
-- FastAPI, Pydantic, uvicorn
+- FastAPI, Pydantic, uvicorn, PyArrow (for EEA station Parquet)
+- PyArrow for reading the EEA Parquet station download
 
 ## Structure
 
@@ -32,6 +33,8 @@ ai/
 | GET | `/epicenters` | Available epicenters (single source of truth) |
 | POST | `/stats/risk-classes` | Distribution of buildings by seismic risk class |
 | POST | `/simulate/earthquake` | Run a simulation |
+| POST | `/environment/simulate` | Compare traffic emissions and PM dispersion for a scenario |
+| GET | `/environment/stations` | Recent provisional EEA station observations, when available |
 
 Interactive docs (when running the AI service locally): `http://localhost:8000/docs`. In Docker the service is **not published on the host**; only the backend reaches it at `http://ai:8000`.
 
@@ -136,4 +139,7 @@ python -m unittest discover ai -v
 ## Notes
 
 - The service is stateless and has no database access; the caller supplies the buildings.
+- Environmental emission and dispersion assumptions and limitations are documented in the root README. EEA station access uses `pyarrow`; provider failures return an empty collection so other environmental layers remain usable.
+- Traffic scenarios are simulated with the existing OSM graph model before the environment service compares emissions. The Gaussian screening calculation only estimates PM2.5/PM10 concentration deltas at supplied CAMS grid receptors and requires non-calm wind plus background values; it does not estimate NO2 chemistry.
+- AI tests are grouped by flow in `tests/traffic/` and `tests/environment/`; the OSM fetch script is in `scripts/traffic/`.
 - The Docker image runs as a non-root user and copies explicit files (`main.py`, `impact.py`, `stats.py`); add new modules to `docker/Dockerfile`.

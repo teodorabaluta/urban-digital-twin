@@ -4,7 +4,7 @@ const {
   formatGeocodeAddress,
   normalizeNumber,
   normalizeStreet,
-} = require('../services/address')
+} = require('../../services/address')
 
 test('strips house and building details accidentally stored in the street', () => {
   assert.equal(

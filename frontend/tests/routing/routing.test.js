@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MODULE_PATHS, moduleFromPath, pathForModule } from '../src/routing.js'
+import { MODULE_PATHS, moduleFromPath, pathForModule } from '../../src/routing.js'
 
 test('module routes map each module to a distinct direct URL', () => {
   const paths = Object.values(MODULE_PATHS)

@@ -4,6 +4,7 @@ import LanguageSwitcher from './components/LanguageSwitcher'
 import RiskSidebar from './components/RiskSidebar'
 import RiskMap from './components/RiskMap'
 import TrafficPage from './components/TrafficPage'
+import EnvironmentPage from './components/EnvironmentPage'
 import { useLanguage } from './languages/LanguageContext'
 import { moduleFromPath, pathForModule } from './routing'
 import { fetchJson } from './api'
@@ -180,6 +181,10 @@ function App() {
 
   if (activeModule === 'traffic') {
     return <TrafficPage setActiveModule={navigateToModule} />
+  }
+
+  if (activeModule === 'environment') {
+    return <EnvironmentPage setActiveModule={navigateToModule} />
   }
 
   if (activeModule !== 'risk') {

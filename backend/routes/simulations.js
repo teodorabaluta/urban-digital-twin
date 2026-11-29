@@ -23,7 +23,8 @@ router.post('/earthquake', async (req, res) => {
   }
 
   try {
-    res.json(await postAi('/simulate/earthquake', { magnitude, epicenter, lang, buildings }))
+    const result = await postAi('/simulate/earthquake', { magnitude, epicenter, lang, buildings })
+    res.json({ ...result, calculatedAt: new Date().toISOString() })
   } catch (error) {
     console.error('AI service error:', error)
     res.status(502).json({ error: 'AI service unavailable' })

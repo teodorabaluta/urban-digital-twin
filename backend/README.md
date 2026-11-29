@@ -2,6 +2,8 @@
 
 Node.js / Express REST API for Urban Digital Twin. It reads seismic-risk buildings from PostgreSQL and delegates earthquake-impact calculations to the [AI service](../ai/README.md).
 
+Environmental routes are in `routes/environment.js`; cached Open-Meteo, Overpass and green-space parsing are in `services/environment.js`. Traffic-scenario environmental calculations are delegated to the AI service. Risk-building scripts are grouped under `scripts/risk-buildings/`; tests live under `tests/<flow>/`.
+
 ## Stack
 
 - Node.js 22, Express 5

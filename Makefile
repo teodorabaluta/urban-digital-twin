@@ -7,7 +7,7 @@ export COMPOSE_PROJECT_NAME := $(PROJECT)
 
 # Rebuilds ai, backend and frontend from scratch; the database is left untouched
 # (started only if it is not already running, its volume is never removed).
-# The schema is applied idempotently and the CSV is imported if the table is empty.
+# The schema is applied idempotently. The CSV seeds empty tables and backfills assessment years on existing rows.
 up:
 	docker compose up -d --wait db
 	docker compose exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < db/init.sql

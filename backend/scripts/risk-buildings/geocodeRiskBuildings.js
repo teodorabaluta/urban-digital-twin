@@ -1,6 +1,6 @@
 const axios = require('axios')
-const pool = require('../config/db')
-const { formatGeocodeAddress } = require('../services/address')
+const pool = require('../../config/db')
+const { formatGeocodeAddress } = require('../../services/address')
 require('dotenv').config()
 
 const MAPTILER_API_KEY = process.env.MAPTILER_API_KEY
@@ -93,7 +93,7 @@ async function main() {
 
         if (!isValidBucharest(latitude, longitude)) {
           console.log(`Invalid location for Bucharest [${id}] -> ${latitude}, ${longitude}`)
-      
+
           await client.query(
             `
             UPDATE risk_buildings
@@ -102,10 +102,10 @@ async function main() {
             `,
             [id]
           )
-      
+
           continue
         }
-      
+
         await client.query(
           `
           UPDATE risk_buildings
@@ -116,7 +116,7 @@ async function main() {
           `,
           [latitude, longitude, id]
         )
-      
+
         console.log(`Success [${id}] -> ${latitude}, ${longitude}`)
       } else {
         await client.query(

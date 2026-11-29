@@ -20,7 +20,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 
 ## Features
 
-- **Dashboard** with modules: Risk Analysis and Traffic Intelligence (live TomTom layer, hourly modelled map, congestion hotspots, graph-based road closures, speed limits and circular area closures), Environmental Monitoring, Emergency Response (placeholders for future work).
+- **Dashboard** with modules: Risk Analysis and Traffic Intelligence (live TomTom layer, hourly modelled map, congestion hotspots, graph-based road closures, speed limits and circular area closures), Environmental Monitoring (modeled air quality/weather, OSM green spaces and traffic-emission scenarios), Emergency Response (placeholder for future work).
 - **Responsive, resizable side panel**: its initial width and text size follow the screen size (1x up to 1920 px, 1.5x at 3840 px, also applied to the menu, headers and details panel), and it can be dragged (or resized with the arrow keys; double-click resets) - resizing changes the layout only (text size stays fixed and follows the screen, so a wider panel fits more per line). The width is saved in localStorage.
 - **Interactive map** (MapLibre GL + MapTiler) showing buildings at seismic risk, colored by risk class.
 - **Filtering** by sector and address search.
@@ -53,6 +53,16 @@ flowchart LR
 The frontend is a static app served by nginx; the browser calls the backend API directly (the API URL is fixed at build time through `VITE_API_URL`).
 
 Traffic restrictions use the OSM road geometries and directed connectivity in `data/roads.json`. Road Closure and Speed Limit share a two-click A/B selector; the AI service snaps both clicks to a road and returns a connected polyline section. Area Closure remains a circular selector. Confirmed restrictions are applied to the graph: closures remove affected directed edges and incremental A* assignments redistribute modeled demand; speed limits cap congested speed only when binding and retain routing availability. Closure effects take priority over overlapping speed limits. These are modeled estimates based on a typical hourly demand profile, not predictions from live traffic. The current model approximates demand at OSM-way level, treats a partially closed graph edge as unavailable for routing, and selects an area way when one of its vertices falls inside the circle.
+
+Environmental Monitoring uses one MapTiler map with Air Quality, Pollution, Temperature and Green Spaces layers. Open-Meteo Air Quality (CAMS Europe) and Weather APIs are requested by the Express backend, cached for 30 minutes, and displayed at provider grid points (about 11 km for CAMS Europe); shaded cells communicate regional model resolution and are not street-level measurements. The timeline follows provider timestamps. EEA monitoring markers use the public Air Quality Download Service's recent E2a submissions, shown as measured but provisional values; markers appear only when recent records and station metadata are returned. RNMCA's own service requires issued credentials and is not needed for this EEA integration.
+
+OSM parks and green-space polygons are retrieved through Overpass and cached for six hours. Green-area statistics use polygon geometry and a 100 m cell-center union over administrative-sector geometries, avoiding double-counting overlaps. PostGIS was evaluated but is unnecessary for this read-only dataset and current scale; these statistics are approximate rather than exact vector overlays. OSM may omit vegetation and some polygons may have incomplete tags or boundaries.
+
+Traffic emissions use `E = Q × L × EF(v)`: existing modeled road flow `Q` (vehicles/hour), OSM segment length `L` (km), and EMEP/EEA Tier 1 factors. The configurable default mix (54% petrol cars, 36% diesel cars, 8% diesel light commercial vehicles, 2% heavy vehicles) and fuel-use assumptions are estimates, not measured Bucharest fleet counts. Exhaust factors use a transparent U-shaped speed multiplier normalized at 50 km/h; this is a screening assumption, not a locally calibrated COPERT curve. Non-exhaust PM uses guidebook speed corrections. NOx is an emitted species, distinct from atmospheric NO2 concentration. PM2.5 and PM10 include Tier 1 exhaust PM and speed-corrected non-exhaust wear proxies; CO2 uses guidebook fuel factors. Tier 1 fleet assumptions can overstate emissions from newer vehicles.
+
+Traffic scenarios are recalculated by the AI graph simulator before baseline and simulated road emissions are estimated. For PM2.5 and PM10 only, incremental concentration changes are estimated at CAMS grid points with a steady Gaussian screening plume, neutral stability, simplified urban dispersion coefficients, wind speed/direction and a near-ground release. Only the traffic-emission difference is dispersed and added to the modeled Open-Meteo background, avoiding a second addition of baseline traffic. These are simulated screening estimates, not measurements or regulatory dispersion predictions. Street-canyon flow, terrain, chemistry, deposition and time-varying stability are omitted. NO2 chemistry is not modeled, so NOx emissions are shown without an NO2 concentration delta. Calm or missing wind leaves emissions available and concentration differences unavailable.
+
+Environmental sources: [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api), [Open-Meteo Weather](https://open-meteo.com/en/docs), [EEA Air Quality Download Service](https://www.eea.europa.eu/en/datahub/datahubitem-view/778ef9f5-6293-4846-badd-56a29c70880d), [EMEP/EEA Guidebook](https://www.eea.europa.eu/en/analysis/publications/emep-eea-guidebook-2023), and [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Flow diagrams
 
@@ -89,6 +99,7 @@ sequenceDiagram
     participant AI as AI service (Python)
     participant DB as PostgreSQL
     participant MT as MapTiler
+    participant ENV as Environmental providers (Open-Meteo, EEA, Overpass)
 
     U->>FE: Open http://localhost:8080
     FE-->>U: Dashboard
@@ -101,6 +112,10 @@ sequenceDiagram
     BE->>AI: GET /epicenters
     AI-->>FE: epicenter list (via backend)
     FE->>MT: Map style + tiles
+    FE->>BE: GET /api/environment/air-quality, temperature, green-spaces
+    BE->>ENV: Cached provider requests
+    ENV-->>BE: CAMS/forecast grids + OSM polygons
+    BE-->>FE: Environmental layers and source metadata
     FE-->>U: Map + sidebar with buildings
     U->>FE: Sector filter / address search
     FE-->>U: Filtered buildings (in the browser)
@@ -227,7 +242,7 @@ docker compose down                # stop services
 docker compose down -v             # stop and delete database data
 ```
 
-**Makefile** (requires `make`): `make up` rebuilds `ai`, `backend` and `frontend` from scratch (stops them, removes their images with `docker rmi -f`, rebuilds, starts). The database is never recreated: it is started (and waited for) if it is not running, its volume is kept, `db/init.sql` is re-applied idempotently (creates the table if missing), and the CSV is imported only if `risk_buildings` is empty. Rows without coordinates are then geocoded (needs `MAPTILER_API_KEY` in `.env`; skipped if unset; the first run takes several minutes, later runs only handle pending rows). Other targets: `make stop`, `make logs`, `make ps`, `make import`.
+**Makefile** (requires `make`): `make up` rebuilds `ai`, `backend` and `frontend` from scratch (stops them, removes their images with `docker rmi -f`, rebuilds, starts). The database is never recreated: it is started (and waited for) if it is not running, its volume is kept, `db/init.sql` is re-applied idempotently (creates or migrates the table), and the CSV seeds empty tables or backfills assessment years on existing rows. Rows without coordinates are then geocoded (needs `MAPTILER_API_KEY` in `.env`; skipped if unset; the first run takes several minutes, later runs only handle pending rows). Other targets: `make stop`, `make logs`, `make ps`, `make import`.
 
 On first start, `db/init.sql` creates the (empty) `risk_buildings` table. See [Loading data and geocoding](#loading-data-and-geocoding).
 
@@ -295,6 +310,10 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | backend, db | `postgres` / `postgres` / `urban_digital_twin` | Database credentials; in Compose they can be overridden from a root `.env` |
 | `MAPTILER_API_KEY` | backend (geocoding script) | - | MapTiler key used for geocoding |
 | `TOMTOM_API_KEY` | backend | - | Optional; enables Live traffic mode (TomTom Traffic Flow tiles) |
+| `ENV_PROVIDER_TIMEOUT_MS` | backend | `40000` | Timeout for Open-Meteo and Overpass requests |
+| `ENV_PROVIDER_CACHE_MS` | backend | `1800000` | Air-quality/weather memory-cache lifetime |
+| `ENV_GREEN_CACHE_MS` | backend | `21600000` | OSM green-space memory-cache lifetime |
+| `EEA_STATIONS_CACHE_SECONDS` | AI | `1800` | EEA station-result cache lifetime |
 | `CORS_ORIGINS` | backend | `http://localhost:8080,http://localhost:5173` | Comma-separated origins allowed to call the API |
 | `MAPTILER_ORIGIN` | backend (geocoding script) | `http://localhost:8080` | `Origin` header sent when geocoding, for keys restricted by origin |
 | `VITE_API_URL` | frontend (build time) | `http://localhost:5000` | API URL, baked into the bundle at build time |
@@ -305,6 +324,8 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 
 ## API
 
+The Risk, Traffic, and Environmental Monitoring sidebars share an **About the data** section with source, data type, and relevant dates in Bucharest time. Provider timestamps that are unavailable are labeled as unspecified.
+
 ### `GET /`
 Health check: `{ "message": "Urban Digital Twin API" }`.
 
@@ -314,7 +335,9 @@ Returns up to 5,000 buildings that have coordinates:
 ```json
 [{ "id": 1, "street": "Strada ACADEMIEI", "street_number": "1", "sector": "Sector 3",
    "year_built": "1905", "risk_class": "1.Clasa de risc seismic RsI.",
-   "latitude": 44.43, "longitude": 26.10 }]
+   "latitude": 44.43, "longitude": 26.10, "source": "AMCCRS",
+   "assessment_year": "1994", "source_updated_at": null,
+   "imported_at": "2026-11-29T10:00:00+00:00" }]
 ```
 
 Database error: `500 { "error": "Database error" }`.
@@ -336,13 +359,31 @@ Response: a summary (building counts per impact level), a text assessment and th
 
 The page has two modes: **Live traffic** (real-time TomTom Traffic Flow tiles, proxied by the backend so the key stays server-side; needs `TOMTOM_API_KEY`) and **Simulation** (below). MapTiler stays the base map; TomTom is used only for the traffic layer, subject to its terms of use.
 
-Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (`data/roads.json`, 7153 segments, regenerate with `python ai/scripts/fetch_roads.py`) combined with a typical hourly demand profile and a volume/capacity speed model. No open real-time feed exists for Bucharest; a provider such as TomTom Traffic Flow (API key required) could be plugged in later.
+Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (`data/roads.json`, 7153 segments, regenerate with `python ai/scripts/traffic/fetch_roads.py`) combined with a typical hourly demand profile and a volume/capacity speed model. No open real-time feed exists for Bucharest; a provider such as TomTom Traffic Flow (API key required) could be plugged in later.
 
 - `GET /api/traffic/live/status` and `GET /api/traffic/live/tiles/{z}/{x}/{y}.png`: live mode availability and TomTom flow tiles (`503` without key).
 - `GET /api/traffic/roads`: road segments (`id`, `name`, `highway`, `coords`...), cached.
 - `POST /api/traffic/section`: body `{ "a": { "lat", "lon" }, "b": { "lat", "lon" } }`. Snaps both points (within 150 m) and returns the connected same-street OSM polyline, partial endpoint fractions, length, speed metadata and legal directions. Invalid or disconnected selections return `422`.
 - `POST /api/traffic/state`: body `{ "hour": 8, "restrictions": [{ "id", "type": "closure|speed|area", "direction": "both|ab|ba", "a", "b", "max_speed" }] }`; area restrictions use `lat`, `lon`, `radius_m`. The legacy `closures` and `speedZones` arrays remain accepted. The response includes per-road speed/level/delta, modeled before/after summaries, hotspots, impact estimates, affected segment counts and restricted length.
-- Tests are grouped under each service: `python -m unittest discover ai -v` from the repository root for AI tests, or `npm test` from `backend/` and `frontend/` for Node tests.
+
+### Environmental Monitoring
+
+The Environment sidebar uses the same map-layer buttons, indicator cards and legend styles as the other modules. Select a forecast day in the sidebar and use the timeline slider to choose an hour available on that day. Labels use the selected UI language and times follow the Bucharest forecast. To verify the Pollution layer, open it after the environmental simulation loads, then switch between Concentration and Traffic Emissions. The map displays the corresponding modeled concentrations or road emissions.
+
+The Temperature layer renders a smooth, feathered overlay over Bucharest using inverse-distance interpolation of Open-Meteo forecasts. Shading is strongest near forecast points and more transparent between them. The legend shows the minimum and maximum provider forecasts for the selected hour, and the map markers display each forecast in °C. Selecting a shaded area opens the nearest forecast point's hourly details.
+
+Air Quality and Pollution in Concentration mode use the same feathered overlay and point labels. Their legends keep the fixed European AQI categories and pollutant concentration ranges. The CAMS grid has approximately 11 km resolution. Traffic Emissions retains the road overlay.
+
+Below the Air Quality and Pollution Concentration legends, the minimum and maximum summarize the Bucharest forecast points for the selected hour, pollutant, and comparison view.
+
+In Green Spaces, choosing a sector updates the mapped area, coverage, and counts to that sector. Choosing all sectors shows the city summary and sector breakdown. The category filter controls the map overlay.
+
+- `GET /api/environment/overview`, `/air-quality`, `/pollution`, `/temperature`: provider grids with hourly timestamps, units, source, retrieval time and spatial-resolution metadata.
+- `GET /api/environment/green-spaces` and `/green-spaces/stats`: OSM polygon features, category/sector filters and approximate 100 m union statistics.
+- `GET /api/environment/stations`: recent EEA E2a measurement features; unavailable provider data returns an empty collection.
+- `POST /api/environment/simulate`: `{ "hour": 8, "restrictions": [], "wind": { "speedKmh": 12, "directionDeg": 230 }, "background": [{ "lat": 44.4, "lon": 26.1, "background": { "PM2.5": 10, "PM10": 20 } }] }`; returns baseline/simulated road emissions, network metrics and wind-dispersed PM2.5/PM10 deltas on the CAMS grid when meteorology allows.
+- From Traffic Intelligence, **Analyze environmental impact** passes the active traffic scenario to this endpoint. See the feature methodology and limitations above; EEA E2a station data are measured submissions but provisional, while Open-Meteo/CAMS and all traffic-derived estimates are modeled.
+- Tests are grouped by flow inside each service: `ai/tests/traffic`, `ai/tests/environment`, `backend/tests/address`, `backend/tests/environment`, and `frontend/tests/{routing,environment}`. Run `python -m unittest discover ai -v` from the repository root and `npm test` from `backend/` or `frontend/`.
 
 ### AI service (`ai/`)
 
@@ -362,6 +403,9 @@ Table `risk_buildings`:
 | `id` | serial, PK | Identifier |
 | `street`, `street_number`, `sector` | text | Address |
 | `year_built` | text | Year of construction |
+| `assessment_year` | text | Technical assessment year from the AMCCRS CSV |
+| `source_updated_at` | date | Published update date when available |
+| `imported_at` | timestamptz | Import timestamp or migration-day default for older rows |
 | `risk_class` | text | Latest seismic risk classification |
 | `geocode_address_short` | text | Address used for geocoding |
 | `latitude`, `longitude` | double | Coordinates (after geocoding) |
@@ -375,7 +419,7 @@ The database started with Docker is **empty**: `data/RiscSeismic.csv` has no coo
    ```bash
    docker compose exec backend npm run import
    ```
-   It skips if the table already has rows; add `-- --reset` to truncate and re-import.
+   On an existing database, apply `db/init.sql` first. The migration fills missing import dates with the date it runs. The import then backfills missing assessment years where the CSV identifies the building unambiguously and preserves the stored coordinates. `make up` applies the schema and runs the import as part of startup.
 2. Geocode (requires a `MAPTILER_API_KEY`, see below):
    ```bash
    docker compose exec backend npm run geocode

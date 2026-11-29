@@ -10,8 +10,10 @@ import {
 import LanguageSwitcher from './LanguageSwitcher'
 import TrafficMap from './TrafficMap'
 import ResizableSidebar from './ResizableSidebar'
+import DataProvenance from './DataProvenance'
 
 const MAX_RESTRICTIONS = 20
+const ENVIRONMENT_SCENARIO_KEY = 'urbanflowEnvironmentScenario'
 
 function TrafficPage({ setActiveModule }) {
   const { t } = useLanguage()
@@ -187,9 +189,25 @@ function TrafficPage({ setActiveModule }) {
           </div>
           {!liveAvailable && <p>{t('traffic.liveUnavailable')}</p>}
           {live && <p>{t('traffic.liveNote')}</p>}
+          {(live || state) && (
+            <DataProvenance
+              source={live ? 'TomTom' : t('dataProvenance.trafficModel')}
+              type={live ? 'liveTraffic' : 'modeledTraffic'}
+              rows={
+                live
+                  ? [['observationTime', null]]
+                  : [
+                      [
+                        'scenarioHour',
+                        `${String(state.hour ?? hour).padStart(2, '0')}:00`,
+                      ],
+                    ]
+              }
+            />
+          )}
 
           {live && (
-            <div className="traffic-legend">
+            <div className="map-legend">
               {LEVEL_KEYS.map((key, index) => (
                 <span key={key}>
                   <i style={{ background: LEVEL_COLORS[index] }} />
@@ -229,7 +247,7 @@ function TrafficPage({ setActiveModule }) {
               </select>
 
               <label className="filter-label">{t('traffic.legend')}</label>
-              <div className="traffic-legend">
+              <div className="map-legend">
                 {legendItems.map(([key, color]) => (
                   <span key={key}>
                     <i style={{ background: color }} />
@@ -572,15 +590,29 @@ function TrafficPage({ setActiveModule }) {
             ))}
 
             {hasRestrictions && (
-              <button
-                className="reset-button"
-                onClick={() => {
-                  setRestrictions([])
-                  setView('congestion')
-                }}
-              >
-                {t('traffic.clear')}
-              </button>
+              <>
+                <button
+                  className="environment-primary-button traffic-environment-action"
+                  onClick={() => {
+                    sessionStorage.setItem(
+                      ENVIRONMENT_SCENARIO_KEY,
+                      JSON.stringify({ hour, restrictions }),
+                    )
+                    setActiveModule('environment')
+                  }}
+                >
+                  {t('traffic.analyzeEnvironment')}
+                </button>
+                <button
+                  className="reset-button"
+                  onClick={() => {
+                    setRestrictions([])
+                    setView('congestion')
+                  }}
+                >
+                  {t('traffic.clear')}
+                </button>
+              </>
             )}
           </section>
         )}

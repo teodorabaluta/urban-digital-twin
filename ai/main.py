@@ -8,6 +8,8 @@ from stats import get_risk_distribution
 from traffic import get_network, list_roads, simulate_traffic
 from restrictions import select_section
 from roadgraph import SelectionError
+from environment import simulate_environment
+from eea_stations import get_station_data
 
 app = FastAPI(title="Urban Digital Twin AI", version="1.2.0")
 
@@ -58,6 +60,13 @@ class EarthquakeRequest(BaseModel):
 
 class RiskStatsRequest(BaseModel):
     risk_classes: list[str | None]
+
+
+class EnvironmentRequest(BaseModel):
+    hour: int = Field(default=8, ge=0, le=23)
+    restrictions: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
+    wind: dict[str, float] | None = None
+    background: list[dict[str, Any]] | None = None
 
 
 @app.get("/health")
@@ -114,3 +123,17 @@ def traffic_section(request: SectionRequest):
         raise HTTPException(status_code=422, detail={"code": error.code})
     except FileNotFoundError as error:
         raise HTTPException(status_code=503, detail=str(error))
+
+
+@app.post("/environment/simulate")
+def environment_simulation(request: EnvironmentRequest):
+    try:
+        return simulate_environment(request.hour, request.restrictions, request.wind,
+                                   request.background)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+
+
+@app.get("/environment/stations")
+def environment_stations():
+    return get_station_data()

@@ -1,4 +1,5 @@
 import { useLanguage } from '../languages/LanguageContext'
+import DataProvenance from './DataProvenance'
 
 function BuildingDetailsPanel({ selectedBuilding, onClose }) {
   const { t } = useLanguage()
@@ -40,6 +41,15 @@ function BuildingDetailsPanel({ selectedBuilding, onClose }) {
       </div>
 
       <div className="details-note">{t('details.note')}</div>
+      <DataProvenance
+        source={selectedBuilding.source ?? 'AMCCRS'}
+        type="technicalAssessment"
+        rows={[
+          ['assessmentYear', selectedBuilding.assessment_year],
+          ['sourceUpdatedAt', selectedBuilding.source_updated_at, 'date'],
+          ['importedAt', selectedBuilding.imported_at, 'date'],
+        ]}
+      />
     </aside>
   )
 }

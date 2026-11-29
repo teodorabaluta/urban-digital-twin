@@ -1,5 +1,6 @@
 import { useLanguage } from '../languages/LanguageContext'
 import ResizableSidebar from './ResizableSidebar'
+import DataProvenance from './DataProvenance'
 
 const SECTORS = [1, 2, 3, 4, 5, 6]
 
@@ -147,6 +148,13 @@ function RiskSidebar({
             <span>{t('sidebar.low')}</span>
             <strong>{simulationResult.summary.low}</strong>
           </div>
+          <DataProvenance
+            source={t('dataProvenance.seismicModel')}
+            type="hypotheticalSimulation"
+            rows={[
+              ['calculatedAt', simulationResult.calculatedAt, 'timestamp'],
+            ]}
+          />
         </section>
       )}
 

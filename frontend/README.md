@@ -2,6 +2,8 @@
 
 React single-page app for Urban Digital Twin. It shows seismic-risk buildings of Bucharest on an interactive map and lets users run earthquake simulations. Built with Vite; in Docker it is served by nginx.
 
+Environmental Monitoring is implemented in `src/components/EnvironmentPage.jsx` and `EnvironmentMap.jsx`, with AQI/grid helpers in `src/utils/environment.js`. It reuses the app's MapTiler map, resizable sidebar, API client and English/Romanian translations. Frontend flow tests live under `tests/{routing,environment}/`.
+
 ## Stack
 
 - React 19, Vite
@@ -45,7 +47,7 @@ frontend/
 
 ## Running
 
-Run the frontend unit tests from this directory with `npm test`.
+Run the frontend routing and environment helper tests from this directory with `npm test`.
 
 With Docker (from the repo root):
 

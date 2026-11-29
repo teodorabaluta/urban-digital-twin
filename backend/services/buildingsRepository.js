@@ -9,6 +9,10 @@ async function findGeocodedBuildings() {
       sector,
       year_built,
       risk_class,
+      'AMCCRS' AS source,
+      to_jsonb(risk_buildings)->>'assessment_year' AS assessment_year,
+      to_jsonb(risk_buildings)->>'source_updated_at' AS source_updated_at,
+      to_jsonb(risk_buildings)->>'imported_at' AS imported_at,
       latitude,
       longitude
     FROM risk_buildings
