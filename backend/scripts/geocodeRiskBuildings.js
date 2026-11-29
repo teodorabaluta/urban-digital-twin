@@ -1,30 +1,55 @@
 const axios = require('axios')
 const pool = require('../config/db')
+const { formatGeocodeAddress } = require('../services/address')
 require('dotenv').config()
 
 const MAPTILER_API_KEY = process.env.MAPTILER_API_KEY
 // keys restricted to allowed origins reject requests without an Origin header
 const MAPTILER_ORIGIN = process.env.MAPTILER_ORIGIN || 'http://localhost:8080'
+const BUCHAREST_BOUNDS = { west: 25.9, south: 44.2, east: 26.3, north: 44.6 }
+const BUCHAREST_PROXIMITY = '26.1025,44.4268'
+
+function isValidBucharest(latitude, longitude) {
+  return (
+    latitude > BUCHAREST_BOUNDS.south &&
+    latitude < BUCHAREST_BOUNDS.north &&
+    longitude > BUCHAREST_BOUNDS.west &&
+    longitude < BUCHAREST_BOUNDS.east
+  )
+}
 
 async function geocodeAddress(address) {
   try {
-    const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(
-      address
-    )}.json?key=${MAPTILER_API_KEY}&language=ro&limit=1`
-
+    const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(address)}.json`
     const response = await axios.get(url, {
+      params: {
+        key: MAPTILER_API_KEY,
+        language: 'ro',
+        limit: 5,
+        country: 'ro',
+        bbox: `${BUCHAREST_BOUNDS.west},${BUCHAREST_BOUNDS.south},${BUCHAREST_BOUNDS.east},${BUCHAREST_BOUNDS.north}`,
+        proximity: BUCHAREST_PROXIMITY,
+      },
       headers: { Origin: MAPTILER_ORIGIN, Referer: `${MAPTILER_ORIGIN}/` },
     })
 
-    const features = response.data.features
-    if (!features || features.length === 0) {
-      return null
-    }
+    const candidates = response.data.features ?? []
+    const match = candidates.find((feature) => {
+      const center = feature.center
+      return (
+        Array.isArray(center) &&
+        center.length >= 2 &&
+        isValidBucharest(center[1], center[0])
+      )
+    })
+    if (!match) return null
 
-    const [longitude, latitude] = features[0].center
+    const [longitude, latitude] = match.center
     return { latitude, longitude }
   } catch (error) {
-    console.error(`Geocoding error for address: ${address}`)
+    console.error(
+      `Geocoding error for address: ${address} (${error.response?.status ?? error.message})`,
+    )
     return null
   }
 }
@@ -40,7 +65,7 @@ async function main() {
 
   try {
     const result = await client.query(`
-        SELECT id, geocode_address_short
+        SELECT id, street, street_number, sector, geocode_address_short
         FROM risk_buildings
         WHERE latitude IS NULL
            OR longitude IS NULL
@@ -51,22 +76,22 @@ async function main() {
     console.log(`Found ${result.rows.length} addresses to geocode.`)
 
     for (const row of result.rows) {
-      const { id, geocode_address_short } = row
+      const { id, street, street_number, sector, geocode_address_short } = row
+      const address = formatGeocodeAddress({
+        street,
+        number: street_number,
+        sector,
+        fallback: geocode_address_short,
+      })
 
-      console.log(`Geocoding [${id}]: ${geocode_address_short}`)
-      
-      const coordinates = await geocodeAddress(geocode_address_short)
+      console.log(`Geocoding [${id}]: ${address}`)
+
+      const coordinates = await geocodeAddress(address)
 
       if (coordinates) {
         const { latitude, longitude } = coordinates
 
-const isValidBucharest =
-  latitude > 44.2 &&
-  latitude < 44.6 &&
-  longitude > 25.9 &&
-  longitude < 26.3
-      
-        if (!isValidBucharest) {
+        if (!isValidBucharest(latitude, longitude)) {
           console.log(`Invalid location for Bucharest [${id}] -> ${latitude}, ${longitude}`)
       
           await client.query(

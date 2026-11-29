@@ -2,27 +2,17 @@ const fs = require('fs')
 const path = require('path')
 const { parse } = require('csv-parse/sync')
 const pool = require('../config/db')
+const {
+  formatGeocodeAddress,
+  normalizeNumber,
+  normalizeSector,
+  normalizeStreet,
+} = require('../services/address')
 
 const CSV_PATH =
   process.env.CSV_PATH || path.join(__dirname, '../../data/RiscSeismic.csv')
 
-const clean = (value) => (value || '').replace(/\s+/g, ' ').trim()
-
-function normalizeStreet(raw) {
-  // drop notes in parentheses, e.g. "Strada X (Hotel Y)"
-  return clean(raw.replace(/\([^)]*\)?/g, ''))
-}
-
-function normalizeNumber(raw) {
-  // keep the first number of ranges/lists, e.g. "19÷21 (corp A)" -> "19"
-  const match = clean(raw).match(/^\d+\s?[A-Za-z]?(?![\dA-Za-z])/)
-  return match ? match[0].replace(/\s/g, '') : clean(raw)
-}
-
-function normalizeSector(raw) {
-  const match = clean(raw).match(/(\d)/)
-  return match ? `Sector ${match[1]}` : null
-}
+const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim()
 
 function normalizeYear(raw) {
   const match = clean(raw).match(/\d{4}/)
@@ -39,9 +29,7 @@ function toRow(record) {
   const sector = normalizeSector(record['Sector'])
   if (!street) return null
 
-  const address = [`${street} ${number}`.trim(), sector, 'București']
-    .filter(Boolean)
-    .join(', ')
+  const address = formatGeocodeAddress({ street, number, sector })
 
   return [
     street,

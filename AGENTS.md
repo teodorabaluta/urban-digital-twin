@@ -25,6 +25,7 @@ cd backend  && npm install && npm run dev    # local API
 cd frontend && npm install && npm run dev    # Vite on :5173
 cd ai && pip install -r requirements.txt && uvicorn main:app --port 8000  # AI service
 cd frontend && npm run lint && npm run build # frontend checks
+cd backend && npm test                    # backend utility tests
 ```
 
 Run traffic unit tests with `python -m unittest discover ai`; validate frontend changes with `npm run format`, `npm run lint` and `npm run build`, then `docker compose build`.
@@ -39,6 +40,7 @@ Run traffic unit tests with `python -m unittest discover ai`; validate frontend 
 - Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`, `TOMTOM_API_KEY`). Never commit `.env` files, keys or passwords.
 - SQL queries use parameters (`$1`, ...) for any user-supplied value.
 - Keep changes small and targeted; do not reformat untouched files.
+- Geocoding queries are normalized in `backend/services/address.js`; MapTiler requests must be limited to Romania/Bucharest and results must pass the existing Bucharest coordinate bounds.
 - The UI supports English and Romanian. All UI strings live in rontend/src/languages/translations.js (add every key to both languages, use `t('key')`, never hardcode text in components). The AI assessment text is translated in i/impact.py (TEXTS) using the lang sent by the frontend. Default language: `DEFAULT_LANGUAGE` (build time).
 - Sidebars must use `ResizableSidebar` (CSS var `--sidebar-width`; resizing must not change text size); do not set a fixed sidebar width. Non-map UI scales on large screens via `--ui-scale` (`utils/uiScale.js`, applied with `zoom`); use it for new top-level UI blocks, never on the map canvas.
 - Frontend code is formatted with Prettier (`.prettierrc`): run `npm run format` and `npm run lint` in `frontend/` before finishing.

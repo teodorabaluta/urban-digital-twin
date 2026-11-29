@@ -375,7 +375,7 @@ The database started with Docker is **empty**: `data/RiscSeismic.csv` has no coo
    ```bash
    docker compose exec backend npm run geocode
    ```
-   The script geocodes rows without coordinates, accepts only results inside Bucharest, and records a status for each row. It is resumable: re-running only processes rows still without coordinates.
+   The script builds a clean query from street, number and sector, restricts MapTiler to Romania and a Bucharest bounding box, and accepts only coordinates inside that box. It is resumable: rows without coordinates are retried, including previous failed/invalid geocodes. After changing geocoding code, rebuild the backend image before running this command.
 
 **MapTiler key**: create a free account at https://cloud.maptiler.com and generate a key. Put `MAPTILER_API_KEY=...` in a root `.env` (git-ignored) so Compose passes it to the backend. Each developer can use their own free key; a shared team key also works but should be shared privately, never committed.
 

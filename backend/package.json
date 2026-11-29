@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
+    "test": "node --test",
     "import": "node scripts/importRiskBuildings.js",
     "geocode": "node scripts/geocodeRiskBuildings.js"
   },
