@@ -10,6 +10,7 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - `ai/`: Python 3.12 + FastAPI, port 8000. Owns all analysis logic: earthquake impact (`impact.py`: Haversine distance, risk-class normalization, age/risk factors, impact levels, score, text assessment), risk-class statistics (`stats.py`) and the epicenter definitions (`GET /epicenters`). Backend and frontend must not reimplement or hardcode any of it.
 - `frontend/`: React 19 + Vite (ESM), react-map-gl/MapLibre, served by nginx in Docker (host 8080).
 - Frontend module URLs are defined in `frontend/src/routing.js`; preserve direct navigation and browser history when adding flows. nginx serves the SPA entry point for module paths.
+- Traffic Intelligence: `ai/traffic.py` owns the modelled traffic (OSM roads in `data/roads.json`, regenerate with `python ai/scripts/fetch_roads.py`; hourly profile, closures, speed zones, hotspots), exposed via `/traffic/*` and the backend `/api/traffic/*`. Live mode shows TomTom flow tiles proxied by `backend/routes/traffic.js` (`TOMTOM_API_KEY`, never exposed to the browser). Simulated traffic is modelled, not real-time; say so in UI and docs.
 - `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
 - `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
 
@@ -35,12 +36,12 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 - Changing impact logic: edit `ai/impact.py` only. Keep the response shape (`summary`, `assessment`, `buildings`) stable, since the frontend consumes it; `Math.round` semantics are reproduced by `js_round`.
 - Each service has its own `docker/Dockerfile`; the build context is the service folder. Do not add `docker` to a `.dockerignore`.
 - The frontend API URL comes from `VITE_API_URL` (build time), default `http://localhost:5000`. Do not hardcode URLs.
-- Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`). Never commit `.env` files, keys or passwords.
+- Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`, `TOMTOM_API_KEY`). Never commit `.env` files, keys or passwords.
 - SQL queries use parameters (`$1`, ...) for any user-supplied value.
 - Keep changes small and targeted; do not reformat untouched files.
 - The UI supports English and Romanian. All UI strings live in rontend/src/languages/translations.js (add every key to both languages, use `t('key')`, never hardcode text in components). The AI assessment text is translated in i/impact.py (TEXTS) using the lang sent by the frontend. Default language: `DEFAULT_LANGUAGE` (build time).
 - Frontend code is formatted with Prettier (`.prettierrc`): run `npm run format` and `npm run lint` in `frontend/` before finishing.
-- If you change the API, schema or startup steps, update `README.md` (including the Mermaid diagrams).
+- **Always** update `README.md` and `AGENTS.md` in the same change whenever you add or change a feature, API, env variable, structure or startup step (including the Mermaid diagrams). Do not leave docs for later.
 
 ## Git
 

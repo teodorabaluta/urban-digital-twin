@@ -20,7 +20,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 
 ## Features
 
-- **Dashboard** with modules: Risk Analysis (implemented), Traffic Intelligence, Environmental Monitoring, Emergency Response (placeholders for future work).
+- **Dashboard** with modules: Risk Analysis and Traffic Intelligence (implemented: live TomTom traffic mode, hourly modelled traffic map, congestion hotspots, road-closure and speed-limit simulation), Environmental Monitoring, Emergency Response (placeholders for future work).
 - **Interactive map** (MapLibre GL + MapTiler) showing buildings at seismic risk, colored by risk class.
 - **Filtering** by sector and address search.
 - **Building details**: street, number, sector, year built, risk class.
@@ -286,6 +286,7 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 | `DB_HOST` / `DB_PORT` | backend | `db` / `5432` (Docker) | PostgreSQL connection |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | backend, db | `postgres` / `postgres` / `urban_digital_twin` | Database credentials; in Compose they can be overridden from a root `.env` |
 | `MAPTILER_API_KEY` | backend (geocoding script) | - | MapTiler key used for geocoding |
+| `TOMTOM_API_KEY` | backend | - | Optional; enables Live traffic mode (TomTom Traffic Flow tiles) |
 | `CORS_ORIGINS` | backend | `http://localhost:8080,http://localhost:5173` | Comma-separated origins allowed to call the API |
 | `MAPTILER_ORIGIN` | backend (geocoding script) | `http://localhost:8080` | `Origin` header sent when geocoding, for keys restricted by origin |
 | `VITE_API_URL` | frontend (build time) | `http://localhost:5000` | API URL, baked into the bundle at build time |
@@ -323,8 +324,19 @@ Request:
 
 Response: a summary (building counts per impact level), a text assessment and the list of buildings with their `impact_level` and distance from the epicenter. The backend loads the buildings and delegates the calculation to the AI service.
 
+### Traffic Intelligence
+
+The page has two modes: **Live traffic** (real-time TomTom Traffic Flow tiles, proxied by the backend so the key stays server-side; needs `TOMTOM_API_KEY`) and **Simulation** (below). MapTiler stays the base map; TomTom is used only for the traffic layer, subject to its terms of use.
+
+Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (`data/roads.json`, 7153 segments, regenerate with `python ai/scripts/fetch_roads.py`) combined with a typical hourly demand profile and a volume/capacity speed model. No open real-time feed exists for Bucharest; a provider such as TomTom Traffic Flow (API key required) could be plugged in later.
+
+- `GET /api/traffic/live/status` and `GET /api/traffic/live/tiles/{z}/{x}/{y}.png`: live mode availability and TomTom flow tiles (`503` without key).
+- `GET /api/traffic/roads`: road segments (`id`, `name`, `highway`, `coords`...), cached.
+- `POST /api/traffic/state`: body `{ "hour": 8, "closures": [{ "lat", "lon", "radiusM" }], "speedZones": [{ "lat", "lon", "radiusM", "maxSpeed" }] }`. Returns per-road `speed[]`, `level[]` (0 free ... 3 severe, 4 closed) and `delta[]` aligned with the roads list, a `summary`, a `baseline` (when restrictions exist) and the top congestion `hotspots`. Invalid hour returns `400`.
+
 ### AI service (`ai/`)
 
+- `GET /traffic/roads`, `POST /traffic/state`: the traffic endpoints above (`503` if `roads.json` is missing).
 - `GET /health`: `{ "status": "ok" }`.
 - `GET /epicenters`: list of epicenters (`key`, `name`, `latitude`, `longitude`); the single source of truth, also exposed by the backend as `GET /api/epicenters`.
 - `POST /stats/risk-classes`: body `{ "risk_classes": [...] }`; returns counts and RsI/RsII/RsIII percentages (backend: `POST /api/risk-stats`).
