@@ -3,25 +3,12 @@ import Dashboard from './components/Dashboard'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import RiskSidebar from './components/RiskSidebar'
 import RiskMap from './components/RiskMap'
+import TrafficPage from './components/TrafficPage'
 import { useLanguage } from './languages/LanguageContext'
 import { moduleFromPath, pathForModule } from './routing'
+import { fetchJson } from './api'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './App.css'
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000'
-
-async function fetchJson(path, options) {
-  const response = await fetch(`${API_URL}${path}`, options)
-  const data = await response.json().catch(() => null)
-
-  if (!response.ok) {
-    throw Object.assign(new Error(data?.error || ''), {
-      status: response.status,
-    })
-  }
-
-  return data
-}
 
 function App() {
   const { lang, t } = useLanguage()
@@ -189,6 +176,10 @@ function App() {
 
   if (activeModule === 'dashboard') {
     return <Dashboard setActiveModule={navigateToModule} />
+  }
+
+  if (activeModule === 'traffic') {
+    return <TrafficPage setActiveModule={navigateToModule} />
   }
 
   if (activeModule !== 'risk') {

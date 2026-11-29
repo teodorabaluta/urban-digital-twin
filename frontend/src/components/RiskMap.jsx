@@ -7,6 +7,7 @@ import Map, {
   Popup,
 } from 'react-map-gl/maplibre'
 import { useLanguage } from '../languages/LanguageContext'
+import { createCircle } from '../utils/geo'
 
 const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY
 
@@ -16,33 +17,6 @@ const INITIAL_VIEW_STATE = {
   zoom: 13,
   pitch: 55,
   bearing: -15,
-}
-
-function createCircle(center, radiusKm) {
-  const points = []
-
-  for (let i = 0; i <= 64; i++) {
-    const angle = (i * 360) / 64
-
-    const dx = radiusKm * Math.cos((angle * Math.PI) / 180)
-    const dy = radiusKm * Math.sin((angle * Math.PI) / 180)
-
-    const lng =
-      center.longitude +
-      dx / (111.32 * Math.cos((center.latitude * Math.PI) / 180))
-
-    const lat = center.latitude + dy / 110.574
-
-    points.push([lng, lat])
-  }
-
-  return {
-    type: 'Feature',
-    geometry: {
-      type: 'Polygon',
-      coordinates: [points],
-    },
-  }
 }
 
 function RiskMap({

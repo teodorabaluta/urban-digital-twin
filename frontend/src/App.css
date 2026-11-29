@@ -578,3 +578,83 @@ body {
   right: 28px;
   z-index: 1;
 }
+
+.traffic-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+}
+
+.traffic-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.traffic-legend i {
+  width: 14px;
+  height: 5px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.stat-card small {
+  display: block;
+  margin-top: 4px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.model-note {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.link-button {
+  border: none;
+  background: transparent;
+  color: #93c5fd;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.hotspot-item {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 6px;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+
+.hotspot-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hotspot-item b,
+.hotspot-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #dc2626;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+}
+
+.hotspot-item small {
+  color: #cbd5e1;
+}
