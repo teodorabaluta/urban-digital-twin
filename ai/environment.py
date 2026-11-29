@@ -126,10 +126,12 @@ def dispersion_delta(roads_before: list[dict], roads_after: list[dict], receptor
         pollutant_deltas = {"PM2.5": 0.0, "PM10": 0.0}
         for road in roads_before:
             changed = after_by_id.get(road["id"], {})
-            coords = road.get("coords", [])
-            if not coords:
-                continue
-            origin = road.get("mid") or coords[len(coords) // 2]
+            origin = road.get("mid")
+            if origin is None:
+                coords = road.get("coords", [])
+                if not coords:
+                    continue
+                origin = coords[len(coords) // 2]
             dx, dy = _local_xy((float(origin[0]), float(origin[1])),
                                (float(receptor["lat"]), float(receptor["lon"])))
             along = dx * down_east + dy * down_north
@@ -169,7 +171,11 @@ def simulate_environment(hour: int, restrictions: list[dict[str, Any]], wind: di
     differences = {key: round(after_totals.get(key, 0) - value, 2) for key, value in before_totals.items()}
     percent = {key: round(differences[key] / before_totals[key] * 100, 2) if before_totals.get(key) else 0
                for key in differences}
-    dispersion = dispersion_delta(before_roads, after_roads, background or [], wind)
+    dispersion_sources = [
+        {**road, "mid": segment.mid}
+        for road, segment in zip(before_roads, network.segments, strict=True)
+    ]
+    dispersion = dispersion_delta(dispersion_sources, after_roads, background or [], wind)
     return {
         "hour": hour, "mode": "modelled estimate", "traffic": {"baseline": network_summary(network, baseline["speed"], baseline["level"]),
             "simulated": network_summary(network, after_result["speed"], after_result["level"])},

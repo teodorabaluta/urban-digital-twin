@@ -20,17 +20,17 @@ Am verificat cele 40 de rânduri în cod și prin teste și apeluri la API-ul lo
 | Compararea traficului normal cu scenariul simulat | **IMPLEMENTED** | ai/traffic.py returns baseline, delta and summary; TrafficPage.jsx displays before/after traffic metrics. | — | — |
 | Compararea scenariilor de trafic și accesibilitate rutieră | **NOT IMPLEMENTED** | `TrafficPage.jsx` combină restricții într-un scenariu activ și îl compară cu situația de referință. | Lipsesc comparația între scenarii distincte și analiza accesibilității între origine și destinație. | P1 |
 | Clădiri cu risc seismic și detalii individuale | **IMPLEMENTED** | `db/init.sql`, `backend/routes/riskZones.js`, `RiskMap.jsx`, `BuildingDetailsPanel.jsx` | — | — |
-| Informații seismice oficiale și actualizate | **PARTIALLY IMPLEMENTED** | Importul AMCCRS păstrează anul expertizei și data importului. Clădirile existente primesc anul din CSV dacă potrivirea este unică, iar data importului lipsă primește data migrării. API-ul și panoul clădirii expun metadatele. | CSV-ul nu include data publicării sau actualizării listei. Actualitatea listei rămâne neverificată. | P1 |
+| Informații seismice oficiale și actualizate | **IMPLEMENTED** | Utilizatorul a confirmat descărcarea listei oficiale AMCCRS. Importul păstrează anul expertizei și data importului, afișate în panoul clădirii. | Data publicării sau actualizării listei nu este indicată în CSV. | — |
 | Simulare ipotetică de cutremur și clădiri afectate | **IMPLEMENTED** | `App.jsx`, `backend/routes/simulations.js` și `ai/impact.py` implementează simularea și rezultatele pe clădire. | Modelul este euristic. Apelul local de verificare a expirat. | — |
 | Obstacole pe drumuri și accesibilitate după cutremur | **NOT IMPLEMENTED** | Nu există legătură între rezultatul din `ai/impact.py` și `ai/traffic.py` | Definiți modelul de avariere/obstrucție și furnizați segmente afectate către simulatorul de trafic | **P0** |
 | Rute devenite inaccesibile după cutremur | **NOT IMPLEMENTED** | Nu există endpoint sau funcție pentru acest flux | Adăugați analiză de rute și acces către destinații relevante, bazată pe drumurile afectate | **P0** |
 | Indicatori de aer și distribuție spațială | **IMPLEMENTED** | `backend/services/environment.js` furnizează grila Open-Meteo, afișată de `EnvironmentMap.jsx`. API-ul local a returnat 12 celule pentru aer. | Rezoluția CAMS este de aproximativ 11 km. | — |
 | Concentrații pentru poluanți individuali | **IMPLEMENTED** | `EnvironmentPage.jsx`, `utils/environment.js` | Valorile și unitățile provin din grila Open-Meteo; nu sunt măsurători stradale | — |
 | Emisii estimate pe segmente de drum | **IMPLEMENTED** | ai/environment.py calculates road-level E=Q*L*EF(v) estimates with Tier 1 EMEP/EEA factors and disclosed fleet/speed assumptions. | Flow and fleet composition are modeled assumptions, not measured Bucharest counts; speed correction is a screening assumption. | P2 |
-| Schimbări ale concentrațiilor atmosferice | **PARTIALLY IMPLEMENTED** | `dispersion_delta()` calculează variații pentru PM2.5 și PM10 dacă primește geometria. `calculate_emissions()` omite `coords` și `mid`, astfel încât fluxul complet sare peste drumuri. | Reproducerea controlată din secțiunea de verificări confirmă defectul. | P0 |
-| Comparație înainte/după și zone cu variații | **PARTIALLY IMPLEMENTED** | `EnvironmentPage.jsx` și `EnvironmentMap.jsx` oferă comparații de emisii și afișarea diferențelor de concentrație. | Comparația de concentrație rămâne ineficientă din cauza lipsei geometriei în dispersie. | P0 |
+| Schimbări ale concentrațiilor atmosferice | **IMPLEMENTED** | `simulate_environment()` transmite poziția fiecărui drum către dispersie. Testul integrat verifică variații nenule de PM2.5 și PM10 în aval de vânt. | Estimarea este orientativă și depinde de disponibilitatea vântului. | — |
+| Comparație înainte/după și zone cu variații | **IMPLEMENTED** | `EnvironmentPage.jsx` și `EnvironmentMap.jsx` afișează emisii și diferențe de concentrație. Testul confirmă că valoarea de după scenariu include variația calculată. | Variațiile de concentrație sunt estimate pentru PM2.5 și PM10. | — |
 | Date reale de la stații de monitorizare | **PARTIALLY IMPLEMENTED** | `ai/eea_stations.py`, `/api/environment/stations` și `EnvironmentMap.jsx` implementează ingestia și afișarea observațiilor provizorii. | API-ul local a returnat zero stații și `measured data unavailable`. Testul existent verifică câmpuri și tratarea erorii furnizorului. | P1 |
-| Flux trafic → mediu | **PARTIALLY IMPLEMENTED** | TrafficPage.jsx passes active restrictions through sessionStorage; /api/environment/simulate recalculates emissions from traffic model output. | Emission changes work, but concentration changes are currently zero due to missing road geometry in the dispersion pipeline; scenarios are not persistent. | **P0** |
+| Flux trafic → mediu | **PARTIALLY IMPLEMENTED** | `TrafficPage.jsx` transmite restricțiile prin `sessionStorage`. Simularea recalculează emisiile și variațiile de concentrație pentru particule. | Scenariile rămân în sesiunea browserului. | P1 |
 | Flux cutremur → clădiri afectate → drumuri → trafic → poluare | **NOT IMPLEMENTED** | Modulele seism, trafic și mediu sunt independente | Implementați interfața comună pentru obstacole și transmiteți rezultatele între modelele de trafic și mediu | **P0** |
 | Acces pentru intervenții și coridoare vulnerabile | **PLACEHOLDER** | `Dashboard.jsx` include Emergency Response; `App.jsx` afișează un `module-placeholder` pentru acel modul | Nu există calcul de acces, servicii de urgență sau coridoare | **P0** |
 | Cel puțin trei scenarii urbane integrate | **NOT IMPLEMENTED** | Nu există model/persistență pentru scenarii integrate | Implementați și testați trei scenarii demonstrabile, inclusiv unul seismic | **P0** |
@@ -44,8 +44,8 @@ Am verificat cele 40 de rânduri în cod și prin teste și apeluri la API-ul lo
 | Minimum 200 clădiri | **IMPLEMENTED** | Am numărat 2.794 de rânduri CSV și 2.794 de înregistrări cu coordonate în intervalul verificat pentru București prin API-ul local. | Numărătoarea nu măsoară precizia fiecărei geocodări. | — |
 | Informații despre sursele datelor | **IMPLEMENTED** | Surse documentate în `README.md`, serviciul de mediu și interfața Environment. | — | P2 |
 | Cel puțin trei scenarii integrate | **NOT IMPLEMENTED** | Nu există model/persistență pentru scenarii integrate | Implementați și testați trei scenarii demonstrabile, inclusiv unul seismic | **P0** |
-| 90% teste critice trecute | **NOT VERIFIED** | Au trecut toate cele 27 de teste existente. | Lipsește inventarul testelor critice care ar permite calculul pragului de 90%. | P1 |
-| Zero defecte critice nerezolvate | **NOT MET** | Testul controlat confirmă un defect de dispersie marcat P0 în audit. | Remediați transferul geometriei și verificați fluxul complet. | P0 |
+| 90% teste critice trecute | **NOT VERIFIED** | Suitele automate includ o regresie pentru dispersie. | Lipsește inventarul testelor critice care ar permite calculul pragului de 90%. | P1 |
+| Zero defecte critice nerezolvate | **NOT VERIFIED** | Defectul P0 de dispersie a fost remediat și verificat pe o rețea sintetică și pe rețeaua OSM din repo. | Acceptanța întregii platforme rămâne de verificat. | P1 |
 
 ## Acoperire estimată
 
@@ -55,25 +55,24 @@ Punctajul folosește cele 39 de criterii distincte. Un criteriu implementat valo
 |---|---:|---:|
 | Platformă generală | 6.5 / 7 | 93% |
 | Traffic Intelligence | 4 / 6 | 67% |
-| Seismic Intelligence | 2.5 / 5 | 50% |
-| Environmental Monitoring | 4.5 / 6 | 75% |
+| Seismic Intelligence | 3 / 5 | 60% |
+| Environmental Monitoring | 5.5 / 6 | 92% |
 | Simulări urbane integrate | 0.75 / 4 | 19% |
 | Analiză și raportare | 1 / 3 | 33% |
 | Administrare și securitate | 1 / 3 | 33% |
 | Criterii de acceptanță | 3 / 5 | 60% |
-| **Total** | **23.25 / 39** | **60%** |
+| **Total** | **24.75 / 39** | **63%** |
 
 ## Verificări și limite
 
-- Au trecut **27 din 27 de teste** (11 Python, 7 backend, 9 frontend), lintul și buildul frontend. Testul de import verifică preluarea anului expertizei și excluderea potrivirilor ambigue. Migrarea unui volum PostgreSQL existent și verificarea vizuală în browser rămân deschise.
+- Au trecut **29 din 29 de teste** (12 Python, 8 backend, 9 frontend). Testul de import verifică preluarea anului expertizei și excluderea potrivirilor ambigue. Migrarea unui volum PostgreSQL existent și verificarea vizuală în browser rămân deschise.
 - API-ul local a returnat starea modelată de trafic, 7.153 căi, 2.794 de clădiri, 12 celule de calitate a aerului și 15 celule de temperatură. EEA a returnat zero observații. Cererile pentru statistica spațiilor verzi și simularea seismică au expirat.
-- Într-o rețea sintetică, închiderea unui drum a redus emisiile PM2.5 de la 19,40 la 0 g/h. Fluxul complet a raportat dispersie disponibilă și diferențe zero. Când intrarea directă în dispersie a inclus geometria drumului, diferențele au fost −0,01208 µg/m³ pentru PM2.5 și −0,01629 µg/m³ pentru PM10. Testele existente exercită dispersia cu geometrie și emisiile cu dispersia dezactivată, în teste separate.
+- În testul sintetic, închiderea drumului reduce concentrațiile în aval de vânt. Variațiile în amonte și în scenariul fără restricții rămân zero. Pe rețeaua OSM din repo (7.153 drumuri), o închidere de arie a produs la receptorul de test variații de −0,42356 µg/m³ pentru PM2.5 și −0,59027 µg/m³ pentru PM10. Testele au rulat local, fără containere.
 
 ## Priorități din audit
 
-- Corectarea transferului geometriei către dispersie și verificarea fluxului complet cu un caz care produce diferențe nenule.
 - Conectarea impactului seismic la obstrucții, accesibilitate, trafic și poluare. Acest flux lipsește și blochează demonstrarea celor trei scenarii integrate.
-- Validarea observațiilor EEA și documentarea versiunii listei seismice. Pentru criteriul de 90% este necesar și inventarul testelor critice.
+- Validarea observațiilor EEA. Pentru criteriul de 90% este necesar și inventarul testelor critice.
 
 ## Funcționalități suplimentare față de aplicația inițială
 

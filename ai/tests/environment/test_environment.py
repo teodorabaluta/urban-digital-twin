@@ -53,6 +53,40 @@ class EnvironmentModelTests(unittest.TestCase):
         self.assertEqual(result["dispersion"]["available"], False)
         self.assertEqual(len(result["roadEmissions"]), 1)
 
+    def test_road_closure_changes_downwind_pm_concentrations(self):
+        network = Network([{
+            "id": 1, "name": "Test Street", "highway": "primary",
+            "coords": [[44.4268, 26.1025], [44.4268, 26.103]],
+            "oneway": False, "maxspeed": 50,
+        }])
+        restriction = {
+            "id": "zone", "type": "area", "lat": 44.4268, "lon": 26.1025,
+            "radius_m": 100, "direction": "both",
+        }
+        background = {"PM2.5": 10, "PM10": 20}
+        receptors = [
+            {"lat": lat, "lon": 26.103, "background": background}
+            for lat in [44.42, 44.43]
+        ]
+        wind = {"speedKmh": 10, "directionDeg": 0}
+        with patch("environment.get_network", return_value=network):
+            result = simulate_environment(8, [restriction], wind, receptors)
+            baseline = simulate_environment(8, [], wind, receptors)
+
+        self.assertTrue(result["dispersion"]["available"])
+        downwind, upwind = result["dispersion"]["cells"]
+        for pollutant, initial in background.items():
+            self.assertLess(result["emissions"]["differenceGph"][pollutant], 0)
+            self.assertLess(downwind["deltaUgM3"][pollutant], 0)
+            self.assertEqual(downwind["beforeUgM3"][pollutant], initial)
+            self.assertAlmostEqual(
+                downwind["afterUgM3"][pollutant],
+                initial + downwind["deltaUgM3"][pollutant],
+                places=5,
+            )
+            self.assertEqual(upwind["deltaUgM3"][pollutant], 0)
+            self.assertEqual(baseline["dispersion"]["cells"][0]["deltaUgM3"][pollutant], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
