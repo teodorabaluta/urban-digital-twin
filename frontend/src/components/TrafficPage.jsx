@@ -517,7 +517,7 @@ function TrafficPage({ setActiveModule }) {
                 )}
                 <div className="traffic-config-actions">
                   <button
-                    className="traffic-action traffic-action-primary"
+                    className="sidebar-action sidebar-action-primary"
                     onClick={() => {
                       setRestrictions((current) =>
                         pending.editing
@@ -546,7 +546,7 @@ function TrafficPage({ setActiveModule }) {
                     {t('traffic.confirm')}
                   </button>
                   <button
-                    className="traffic-action traffic-action-secondary"
+                    className="sidebar-action sidebar-action-secondary"
                     onClick={() => setPending(null)}
                   >
                     {t('traffic.cancel')}

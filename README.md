@@ -326,6 +326,8 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 
 The Risk, Traffic, and Environmental Monitoring sidebars share an **About the data** section with source, data type, and relevant dates in Bucharest time. Provider timestamps that are unavailable are labeled as unspecified.
 
+Risk Analysis uses the shared primary and secondary sidebar button styles for running and resetting an earthquake simulation.
+
 ### `GET /`
 Health check: `{ "message": "Urban Digital Twin API" }`.
 
@@ -375,6 +377,8 @@ The Temperature layer renders a smooth, feathered overlay over Bucharest using i
 Air Quality and Pollution in Concentration mode use the same feathered overlay and point labels. Their legends keep the fixed European AQI categories and pollutant concentration ranges. The CAMS grid has approximately 11 km resolution. Traffic Emissions retains the road overlay.
 
 Below the Air Quality and Pollution Concentration legends, the minimum and maximum summarize the Bucharest forecast points for the selected hour, pollutant, and comparison view.
+
+The Air Quality overlay blends the AQI colors between category midpoints. The legend retains the categorical thresholds.
 
 In Green Spaces, choosing a sector updates the mapped area, coverage, and counts to that sector. Choosing all sectors shows the city summary and sector breakdown. The category filter controls the map overlay.
 

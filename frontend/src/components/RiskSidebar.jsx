@@ -102,22 +102,25 @@ function RiskSidebar({
             </option>
           ))}
         </select>
-        <button
-          className="simulation-button"
-          onClick={runEarthquakeSimulation}
-          disabled={isSimulating}
-        >
-          {isSimulating ? t('sidebar.running') : t('sidebar.run')}
-        </button>
-
-        {simulationResult && (
+        <div className="risk-simulation-actions">
           <button
-            className="reset-button"
-            onClick={() => setSimulationResult(null)}
+            type="button"
+            className="sidebar-action sidebar-action-primary"
+            onClick={runEarthquakeSimulation}
+            disabled={isSimulating}
           >
-            {t('sidebar.reset')}
+            {isSimulating ? t('sidebar.running') : t('sidebar.run')}
           </button>
-        )}
+          {simulationResult && (
+            <button
+              type="button"
+              className="sidebar-action sidebar-action-secondary"
+              onClick={() => setSimulationResult(null)}
+            >
+              {t('sidebar.reset')}
+            </button>
+          )}
+        </div>
       </section>
 
       {simulationResult && (

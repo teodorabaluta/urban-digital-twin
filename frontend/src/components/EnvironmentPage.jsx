@@ -35,10 +35,11 @@ const EMISSION_POLLUTANTS = [
   'carbon_monoxide',
   'co2_emission',
 ]
-const AQI_COLORS = AQI_STEPS.map(({ color }, index) => [
-  AQI_STEPS[index - 1]?.max ?? 0,
-  color,
-])
+const AQI_COLORS = AQI_STEPS.map(({ color, max }, index) => {
+  const lower = AQI_STEPS[index - 1]?.max ?? 0
+  const width = Number.isFinite(max) ? max - lower : 20
+  return [lower + width / 2, color]
+})
 const LAYERS = ['air', 'pollution', 'temperature', 'green']
 
 function EnvironmentPage({ setActiveModule }) {
@@ -272,7 +273,6 @@ function EnvironmentPage({ setActiveModule }) {
       return {
         points: gridGeoJson(air, 'european_aqi', safeHourIndex).features,
         colors: AQI_COLORS,
-        stepped: true,
       }
     }
     if (layer !== 'pollution' || mode !== 'concentration') return null

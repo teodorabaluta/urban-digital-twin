@@ -14,12 +14,14 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
 - Risk imports include the AMCCRS technical assessment year. Apply `db/init.sql` to existing volumes before backfilling from the CSV. Preserve IDs and coordinates, skip ambiguous matches, and default missing import dates to the migration day. Keep source update dates unset unless documented by the provider.
 - Use `DataProvenance` for the common source, data type, and date section in Risk, Traffic and Environmental Monitoring. Forecast wall-clock times follow the Bucharest provider time zone.
+- Risk simulation and traffic configuration buttons share the primary and secondary sidebar action styles.
 - Environmental Monitoring: Express orchestrates cached Open-Meteo Air Quality/Weather and Overpass green-space requests. AI estimates traffic emissions/scenario deltas and reads provisional measurements from the public EEA Parquet API.
 - In `EnvironmentMap.jsx`, import the map component as `MapView` so native `Map` remains available for concentration and road-emission lookups. Verify both Pollution modes with simulation data loaded.
 - The Environment sidebar shares the layer buttons, statistic cards and legend styles used in the other modules. Group forecast timestamps by Bucharest calendar day and limit the hour slider to the selected day. Match weather and air-quality inputs by timestamp when running the impact model.
 - Temperature, Air Quality and Pollution Concentration share a georeferenced raster with feathered edges over Bucharest. It interpolates grid values and emphasizes source points. Temperature uses the selected hour's minimum and maximum, while Air Quality and Pollution use fixed categories and concentration ranges. Traffic Emissions uses a road layer.
 - Green-space statistics follow the selected sector. Use the service's raster coverage and mapped area for the selected sector, and count the green features assigned to it. The category filter controls the map overlay.
 - Air Quality and Pollution Concentration show the citywide minimum and maximum from the active surface points below their fixed legends.
+- Blend AQI colors between category midpoints in the Air Quality raster and keep the thresholds in the legend.
 - `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
 
 ## Commands

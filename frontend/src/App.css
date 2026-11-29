@@ -1338,7 +1338,7 @@ body.resizing-sidebar {
   margin-top: 2px;
 }
 
-.traffic-action {
+.sidebar-action {
   min-height: 39px;
   padding: 9px 12px;
   border-radius: 9px;
@@ -1349,25 +1349,41 @@ body.resizing-sidebar {
   transition: 0.18s ease;
 }
 
-.traffic-action-primary {
+.sidebar-action-primary {
   border: 1px solid #60a5fa;
   background: #3b82f6;
   color: white;
 }
 
-.traffic-action-primary:hover {
+.sidebar-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sidebar-action-primary:enabled:hover {
   background: #2563eb;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
 }
 
-.traffic-action-secondary {
+.sidebar-action-secondary {
   border: 1px solid rgba(203, 213, 225, 0.2);
   background: rgba(255, 255, 255, 0.06);
   color: #e2e8f0;
 }
 
-.traffic-action-secondary:hover {
+.sidebar-action-secondary:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.risk-simulation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.risk-simulation-actions > button {
+  flex: 1 1 130px;
 }
 
 .traffic-selection-hint {
@@ -1476,7 +1492,7 @@ body.resizing-sidebar {
 }
 
 .traffic-tool-buttons button:focus-visible,
-.traffic-action:focus-visible,
+.sidebar-action:focus-visible,
 .traffic-row-action:focus-visible,
 .traffic-restrictions-panel .reset-button:focus-visible {
   outline: 2px solid #93c5fd;
