@@ -5,6 +5,7 @@ require('dotenv').config()
 const riskZonesRoutes = require('./routes/riskZones')
 const analyticsRoutes = require('./routes/analytics')
 const simulationsRoutes = require('./routes/simulations')
+const trafficRoutes = require('./routes/traffic')
 
 const app = express()
 
@@ -31,6 +32,7 @@ app.get('/health', (req, res) => {
 
 app.use('/api/risk-buildings', riskZonesRoutes)
 app.use('/api/simulations', simulationsRoutes)
+app.use('/api/traffic', trafficRoutes)
 app.use('/api', analyticsRoutes)
 
 const PORT = process.env.PORT || 5000
