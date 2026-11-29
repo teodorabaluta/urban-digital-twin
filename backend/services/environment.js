@@ -17,6 +17,7 @@ const cache = new Map()
 const providerTimeoutMs = Number(process.env.ENV_PROVIDER_TIMEOUT_MS || 40000)
 const providerCacheMs = Number(process.env.ENV_PROVIDER_CACHE_MS || 30 * 60 * 1000)
 const greenCacheMs = Number(process.env.ENV_GREEN_CACHE_MS || 6 * 60 * 60 * 1000)
+const OVERPASS_TIMEOUT_RETRIES = 3
 
 async function cached(key, ttlMs, loader) {
   const now = Date.now()
@@ -33,13 +34,42 @@ async function cached(key, ttlMs, loader) {
 }
 
 async function requestJson(url, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    signal: AbortSignal.timeout(providerTimeoutMs),
-    headers: { ...options.headers, 'User-Agent': 'UrbanFlow-Digital-Twin/1.0 (environment module)' },
-  })
-  if (!response.ok) throw new Error(`Environmental provider responded ${response.status}`)
-  return response.json()
+  const signal = AbortSignal.timeout(providerTimeoutMs)
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal,
+      headers: { ...options.headers, 'User-Agent': 'UrbanFlow-Digital-Twin/1.0 (environment module)' },
+    })
+    if (!response.ok) {
+      throw Object.assign(new Error(`Environmental provider responded ${response.status}`), {
+        providerStatus: response.status,
+      })
+    }
+    return await response.json()
+  } catch (error) {
+    signal.throwIfAborted()
+    throw error
+  }
+}
+
+async function requestOverpass(query) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const data = await requestJson(OVERPASS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ data: query }),
+      })
+      if (/runtime error:.*\b(?:timed out|timeout)\b/i.test(data.remark ?? '')) {
+        throw new DOMException(data.remark, 'TimeoutError')
+      }
+      return data
+    } catch (error) {
+      const timedOut = error.name === 'TimeoutError' || error.providerStatus === 504
+      if (!timedOut || attempt === OVERPASS_TIMEOUT_RETRIES) throw error
+    }
+  }
 }
 
 function locationsFrom(data) {
@@ -282,11 +312,7 @@ async function loadGreenSpaces() {
   const bbox = `${CITY.south},${CITY.west},${CITY.north},${CITY.east}`
   const query = `[out:json][timeout:35];(way["leisure"~"^(park|garden)$"](${bbox});relation["leisure"~"^(park|garden)$"](${bbox});way["landuse"~"^(grass|forest|recreation_ground)$"](${bbox});relation["landuse"~"^(grass|forest|recreation_ground)$"](${bbox});way["natural"="wood"](${bbox});relation["natural"="wood"](${bbox});relation["boundary"="administrative"]["admin_level"="9"](${bbox}););out geom;`
   return cached('green-spaces', greenCacheMs, async () => {
-    const raw = await requestJson(OVERPASS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ data: query }),
-    })
+    const raw = await requestOverpass(query)
     const greens = []
     const sectors = []
     const seen = new Set()
