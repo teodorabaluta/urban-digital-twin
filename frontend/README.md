@@ -1,16 +1,79 @@
-# React + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React single-page app for Urban Digital Twin. It shows seismic-risk buildings of Bucharest on an interactive map and lets users run earthquake simulations. Built with Vite; in Docker it is served by nginx.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19, Vite
+- `react-map-gl` + MapLibre GL (map rendering, MapTiler vector style)
+- Leaflet / `react-leaflet` (installed, not the main map)
+- ESLint
 
-## React Compiler
+## Structure
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```
+frontend/
+├── docker/
+│   ├── Dockerfile        # multi-stage: Vite build -> nginx
+│   └── nginx.conf        # SPA fallback to index.html
+├── public/               # static files (favicon, icons)
+├── assets/               # background image
+└── src/
+    ├── main.jsx          # entrypoint
+    ├── App.jsx           # global state, API calls, module routing
+    ├── App.css
+    └── components/
+        ├── Dashboard.jsx             # module menu (Risk, Traffic, Environment, Emergency)
+        ├── RiskSidebar.jsx           # filters, search, simulation controls, results
+        ├── RiskMap.jsx               # map, building markers/extrusions, epicenter and circles
+        └── BuildingDetailsPanel.jsx  # details of the selected building
+```
 
-## Expanding the ESLint configuration
+## How it works
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. `App.jsx` starts on the dashboard. Every module button currently opens the Risk Analysis view (the other modules are placeholders).
+2. On load it calls `GET {API_URL}/api/risk-buildings` and stores the list (a non-list response is treated as empty).
+3. Filtering by sector and address is done in the browser.
+4. "Simulate" sends `POST {API_URL}/api/simulations/earthquake` with `{ magnitude, epicenter }`. The returned buildings (with `impact_level`) replace the displayed ones and are recolored on the map; the epicenter and 50/100/150/200 km circles are drawn.
+
+## Configuration
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VITE_API_URL` | `http://localhost:5000` | Backend base URL. Read at **build time**, so changing it requires a rebuild |
+
+## Running
+
+With Docker (from the repo root):
+
+```bash
+docker compose up -d --build frontend
+# http://localhost:8080
+```
+
+Locally:
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Other scripts:
+
+```bash
+npm run lint       # ESLint
+npm run build      # production build into dist/
+npm run preview    # serve the build locally
+```
+
+Docker build arg example:
+
+```bash
+docker build -f docker/Dockerfile --build-arg VITE_API_URL=https://api.example.com -t udt-frontend .
+```
+
+## Notes
+
+- The MapTiler key for the map style is currently hardcoded in `RiskMap.jsx`.
+- The Dockerfile copies explicit paths (`index.html`, `vite.config.js`, `public`, `src`); add new top-level files there if the build needs them.

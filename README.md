@@ -28,7 +28,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 
 ## Architecture
 
-Two microservices plus a database, orchestrated with Docker Compose.
+Three services plus a database, orchestrated with Docker Compose.
 
 ```mermaid
 flowchart LR
@@ -36,6 +36,7 @@ flowchart LR
     subgraph Docker Compose
         FE[frontend<br/>React + Vite<br/>nginx :80 -> host 8080]
         BE[backend<br/>Node.js + Express<br/>:5000]
+        AI[ai<br/>Python + FastAPI<br/>:8000]
         DB[(PostgreSQL 16<br/>risk_buildings)]
     end
     MT[MapTiler<br/>tiles + geocoding]
@@ -44,6 +45,7 @@ flowchart LR
     U -->|fetch /api/*| BE
     U -->|vector tiles| MT
     BE -->|SQL| DB
+    BE -->|POST /simulate/earthquake| AI
     BE -.->|geocoding script| MT
 ```
 
@@ -81,6 +83,7 @@ sequenceDiagram
     actor U as User
     participant FE as Frontend
     participant BE as Backend
+    participant AI as AI service (Python)
     participant DB as PostgreSQL
 
     U->>FE: Pick magnitude + epicenter, click "Simulate"
@@ -88,12 +91,14 @@ sequenceDiagram
     BE->>BE: Validate magnitude (1..15)
     BE->>DB: SELECT buildings with coordinates
     DB-->>BE: buildings
+    BE->>AI: POST /simulate/earthquake {magnitude, epicenter, buildings}
     loop for each building
-        BE->>BE: distance to epicenter (Haversine)
-        BE->>BE: impact level (risk class, magnitude, distance, age)
+        AI->>AI: distance to epicenter (Haversine)
+        AI->>AI: impact level (risk class, magnitude, distance, age)
     end
-    BE->>BE: Summary + text assessment
-    BE-->>FE: {summary, assessment, buildings[]}
+    AI->>AI: Summary + text assessment
+    AI-->>BE: {summary, assessment, buildings[]}
+    BE-->>FE: same payload
     FE-->>U: Buildings recolored by impact + propagation circles + statistics
 ```
 
@@ -111,6 +116,8 @@ flowchart LR
 
 ## Repository structure
 
+Each module has its own README: [`backend/`](backend/README.md), [`ai/`](ai/README.md), [`frontend/`](frontend/README.md).
+
 ```
 urban-digital-twin/
 ├── docker-compose.yml        # global orchestration (db, backend, frontend)
@@ -124,9 +131,14 @@ urban-digital-twin/
 │   ├── config/db.js          # PostgreSQL pool
 │   ├── routes/
 │   │   ├── riskZones.js      # GET /api/risk-buildings
-│   │   └── simulations.js    # POST /api/simulations/earthquake
+│   │   └── simulations.js    # POST /api/simulations/earthquake (DB read + call to AI service)
 │   └── scripts/
 │       └── geocodeRiskBuildings.js
+├── ai/
+│   ├── docker/Dockerfile
+│   ├── main.py               # FastAPI app (/health, /simulate/earthquake)
+│   ├── impact.py             # impact calculation logic (distance, risk, age, assessment)
+│   └── requirements.txt
 ├── frontend/
 │   ├── docker/
 │   │   ├── Dockerfile        # Vite build + nginx
@@ -144,6 +156,7 @@ urban-digital-twin/
 |-------|--------------|
 | Frontend | React 19, Vite, react-map-gl, MapLibre GL, Leaflet |
 | Backend | Node.js 22, Express 5, pg, axios, dotenv |
+| AI service | Python 3.12, FastAPI, uvicorn |
 | Data | PostgreSQL 16 |
 | Infrastructure | Docker, Docker Compose, nginx |
 | External services | MapTiler (map and geocoding) |
@@ -162,6 +175,7 @@ docker compose up -d --build
 |---------|-----|
 | Frontend | http://localhost:8080 |
 | Backend (API) | http://localhost:5000 |
+| AI service | http://localhost:8000 (docs at `/docs`) |
 
 Useful commands:
 
@@ -177,7 +191,7 @@ On first start, `db/init.sql` creates the (empty) `risk_buildings` table. See [L
 
 ## Running locally (without Docker)
 
-Requirements: Node.js 22+, PostgreSQL 14+.
+Requirements: Node.js 22+, Python 3.12+, PostgreSQL 14+.
 
 **1. Database**
 
@@ -186,7 +200,17 @@ createdb urban_digital_twin
 psql -d urban_digital_twin -f db/init.sql
 ```
 
-**2. Backend**
+**2. AI service**
+
+```bash
+cd ai
+python -m venv .venv
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --port 8000
+```
+
+**3. Backend**
 
 Create `backend/.env`:
 
@@ -198,6 +222,7 @@ DB_USER=postgres
 DB_PASSWORD=postgres
 DB_NAME=urban_digital_twin
 MAPTILER_API_KEY=your_key
+AI_SERVICE_URL=http://localhost:8000
 ```
 
 ```bash
@@ -206,7 +231,7 @@ npm install
 npm run dev      # nodemon; or: npm start
 ```
 
-**3. Frontend**
+**4. Frontend**
 
 ```bash
 cd frontend
@@ -221,6 +246,7 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 | Variable | Where | Default | Description |
 |----------|-------|---------|-------------|
 | `PORT` | backend | `5000` | API port |
+| `AI_SERVICE_URL` | backend | `http://localhost:8000` (`http://ai:8000` in Compose) | Base URL of the AI service |
 | `DB_HOST` / `DB_PORT` | backend | `db` / `5432` (Docker) | PostgreSQL connection |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | backend, db | `postgres` / `postgres` / `urban_digital_twin` | Database credentials; in Compose they can be overridden from a root `.env` |
 | `MAPTILER_API_KEY` | backend (geocoding script) | - | MapTiler key used for geocoding |
@@ -255,7 +281,13 @@ Request:
 - `magnitude`: number between 1 and 15 (default 7.0), otherwise `400`.
 - `epicenter`: `vrancea` (default) or `bucharest`.
 
-Response: a summary (building counts per impact level), a text assessment and the list of buildings with their `impact_level` and distance from the epicenter.
+Response: a summary (building counts per impact level), a text assessment and the list of buildings with their `impact_level` and distance from the epicenter. The backend loads the buildings and delegates the calculation to the AI service.
+
+### AI service (`ai/`)
+
+- `GET /health`: `{ "status": "ok" }`.
+- `POST /simulate/earthquake`: body `{ "magnitude": 7.4, "epicenter": "vrancea", "buildings": [...] }` (each building needs `latitude`, `longitude`; `risk_class`, `year_built` and any other fields are optional and passed through). Returns the same `{ summary, assessment, buildings }` payload described above. Invalid magnitude (outside 1-15) returns `422`.
+- If the AI service is unreachable, the backend responds with `502 { "error": "AI service unavailable" }`.
 
 ## Data model
 

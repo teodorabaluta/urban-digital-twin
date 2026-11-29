@@ -25,11 +25,26 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       DB_NAME: ${DB_NAME:-urban_digital_twin}
+      AI_SERVICE_URL: http://ai:8000
     ports:
       - "5000:5000"
     depends_on:
       db:
         condition: service_healthy
+      ai:
+        condition: service_healthy
+
+  ai:
+    build:
+      context: ./ai
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   frontend:
     build:

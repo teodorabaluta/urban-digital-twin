@@ -6,10 +6,11 @@ Instructions for AI agents (Copilot CLI, etc.) working in this repo. Read before
 
 Urban Digital Twin: seismic risk analysis and simulation for buildings in Bucharest. Details in `README.md`.
 
-- `backend/`: Node.js 22 + Express 5 + pg (CommonJS), port 5000.
+- `backend/`: Node.js 22 + Express 5 + pg (CommonJS), port 5000. Reads from the DB and delegates impact calculation to `ai/`.
+- `ai/`: Python 3.12 + FastAPI, port 8000. Owns all earthquake-impact logic (`impact.py`): Haversine distance, risk-class normalization, age/risk factors, impact levels, score and text assessment. Backend must not reimplement it.
 - `frontend/`: React 19 + Vite (ESM), react-map-gl/MapLibre, served by nginx in Docker (host 8080).
 - `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
-- `docker-compose.yml`: `db`, `backend`, `frontend`.
+- `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
 
 ## Commands
 
@@ -20,6 +21,7 @@ docker compose down [-v]              # -v deletes DB data
 
 cd backend  && npm install && npm run dev    # local API
 cd frontend && npm install && npm run dev    # Vite on :5173
+cd ai && pip install -r requirements.txt && uvicorn main:app --port 8000  # AI service
 cd frontend && npm run lint && npm run build # frontend checks
 ```
 
@@ -27,7 +29,9 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 
 ## Conventions
 
-- Backend uses CommonJS (`require`); frontend uses ESM/JSX.
+- Backend uses CommonJS (`require`); frontend uses ESM/JSX; `ai/` is typed Python (FastAPI + Pydantic).
+- Use explicit `COPY` lines in Dockerfiles (no `COPY . .`), to avoid copying secrets into images.
+- Changing impact logic: edit `ai/impact.py` only. Keep the response shape (`summary`, `assessment`, `buildings`) stable, since the frontend consumes it; `Math.round` semantics are reproduced by `js_round`.
 - Each service has its own `docker/Dockerfile`; the build context is the service folder. Do not add `docker` to a `.dockerignore`.
 - The frontend API URL comes from `VITE_API_URL` (build time), default `http://localhost:5000`. Do not hardcode URLs.
 - Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`). Never commit `.env` files, keys or passwords.

@@ -1,0 +1,103 @@
+# AI service
+
+Python / FastAPI service that owns the earthquake-impact logic of Urban Digital Twin. The backend sends it the buildings plus the scenario (magnitude, epicenter) and gets back per-building impact levels, a summary and a text assessment.
+
+## Stack
+
+- Python 3.12
+- FastAPI, Pydantic, uvicorn
+
+## Structure
+
+```
+ai/
+├── docker/Dockerfile
+├── main.py            # FastAPI app: request models and endpoints
+├── impact.py          # pure calculation logic (no I/O)
+└── requirements.txt
+```
+
+## Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/health` | `{ "status": "ok" }` |
+| POST | `/simulate/earthquake` | Run a simulation |
+
+Interactive docs: `http://localhost:8000/docs`.
+
+### `POST /simulate/earthquake`
+
+Request:
+
+```json
+{
+  "magnitude": 7.4,
+  "epicenter": "vrancea",
+  "buildings": [
+    { "id": 1, "sector": "Sector 3", "year_built": "1905",
+      "risk_class": "1.Clasa de risc seismic RsI.",
+      "latitude": 44.43, "longitude": 26.10 }
+  ]
+}
+```
+
+- `magnitude`: 1-15 (default 7.0), otherwise `422`.
+- `epicenter`: `vrancea` (default) or `bucharest`; unknown keys fall back to Vrancea coordinates.
+- Each building needs `latitude` and `longitude`; `risk_class`, `year_built` are optional and any other fields are passed through unchanged.
+
+Response:
+
+```json
+{
+  "summary": { "magnitude": 7.4, "epicenter": "Vrancea", "epicenterKey": "vrancea",
+               "total": 1, "critical": 1, "high": 0, "moderate": 0, "low": 0,
+               "unknown": 0, "impactScore": 100 },
+  "assessment": { "title": "...", "riskLevel": "ridicat", "text": "...",
+                  "mostAffectedSectors": [["Sector 3", 1]],
+                  "recommendations": ["..."], "oldCriticalBuildings": 1 },
+  "buildings": [ { "id": 1, "normalized_risk": "HIGH", "impact_level": "critical",
+                   "distance_km": 146.6, "...": "original fields" } ]
+}
+```
+
+## Calculation model (`impact.py`)
+
+1. **Distance**: Haversine distance (km) from the epicenter to the building.
+2. **Risk class**: free-text `risk_class` normalized to `HIGH`, `MEDIUM`, `LOW`, `SAFE` or `UNKNOWN` (factors 1.4 / 1.0 / 0.6 / 0.25 / 0.4).
+3. **Age factor**: before 1940 -> 1.2, before 1977 -> 0.9, before 1990 -> 0.6, later -> 0.35, unknown -> 0.6.
+4. **Local intensity**: `max(magnitude - min(distance_km / 180, 2.5), 0)`.
+5. **Damage index**: `intensity * risk_factor * age_factor` -> `critical` (>= 10), `high` (>= 7), `moderate` (>= 4), otherwise `low`.
+6. **Impact score** (0-100): average of weights `critical 1`, `high 0.75`, `moderate 0.45`, `low 0.15`; `riskLevel` is `ridicat` (>= 75), `mediu` (>= 45) or `redus`.
+
+`js_round` reproduces JavaScript `Math.round` so results match the original backend implementation exactly.
+
+## Running
+
+With Docker (from the repo root):
+
+```bash
+docker compose up -d --build ai
+# http://localhost:8000
+```
+
+Locally:
+
+```bash
+cd ai
+python -m venv .venv
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+Quick check:
+
+```bash
+curl http://localhost:8000/health
+```
+
+## Notes
+
+- The service is stateless and has no database access; the caller supplies the buildings.
+- The Docker image runs as a non-root user and copies explicit files (`main.py`, `impact.py`); add new modules to `docker/Dockerfile`.
