@@ -14,8 +14,9 @@ async function callAi(path, options) {
   return response.json()
 }
 
-function postAi(path, body) {
+function postAi(path, body, options = {}) {
   return callAi(path, {
+    ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

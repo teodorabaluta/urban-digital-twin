@@ -7,6 +7,7 @@ const analyticsRoutes = require('./routes/analytics')
 const simulationsRoutes = require('./routes/simulations')
 const trafficRoutes = require('./routes/traffic')
 const environmentRoutes = require('./routes/environment')
+const emergencyRoutes = require('./routes/emergency')
 
 const app = express()
 
@@ -35,6 +36,7 @@ app.use('/api/risk-buildings', riskZonesRoutes)
 app.use('/api/simulations', simulationsRoutes)
 app.use('/api/traffic', trafficRoutes)
 app.use('/api/environment', environmentRoutes)
+app.use('/api/emergency', emergencyRoutes)
 app.use('/api', analyticsRoutes)
 
 const PORT = process.env.PORT || 5000

@@ -20,7 +20,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 
 ## Features
 
-- **Dashboard** with modules: Risk Analysis and Traffic Intelligence (live TomTom layer, hourly modelled map, congestion hotspots, graph-based road closures, speed limits and circular area closures), Environmental Monitoring (modeled air quality/weather, OSM green spaces and traffic-emission scenarios), Emergency Response (placeholder for future work).
+- **Dashboard** with Risk Analysis, Traffic Intelligence, Environmental Monitoring and Emergency Management.
 - **Responsive, resizable side panel**: its initial width and text size follow the screen size (1x up to 1920 px, 1.5x at 3840 px, also applied to the menu, headers and details panel), and it can be dragged (or resized with the arrow keys; double-click resets) - resizing changes the layout only (text size stays fixed and follows the screen, so a wider panel fits more per line). The width is saved in localStorage.
 - **Interactive map** (MapLibre GL + MapTiler) showing buildings at seismic risk, colored by risk class.
 - **Filtering** by sector and address search.
@@ -78,7 +78,7 @@ Each module has a stable path so it can be bookmarked or opened directly. The ho
 | Risk Analysis | `/risk-analysis` |
 | Traffic Intelligence | `/traffic-intelligence` |
 | Environmental Monitoring | `/environmental-monitoring` |
-| Emergency Response | `/emergency-response` |
+| Emergency Management | `/emergency-management` (`/emergency-response` alias) |
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ flowchart LR
   B -->|/risk-analysis| R[Risk Analysis]
   B -->|/traffic-intelligence| T[Traffic Intelligence]
   B -->|/environmental-monitoring| E[Environmental Monitoring]
-  B -->|/emergency-response| ER[Emergency Response]
+  B -->|/emergency-management| ER[Emergency Management]
 ```
 
 Navigation uses the browser history, so Back and Forward switch modules and direct links work through the nginx SPA fallback.
@@ -191,9 +191,10 @@ urban-digital-twin/
 ├── ai/
 │   ├── docker/Dockerfile
 │   ├── main.py               # FastAPI app (/health, /simulate/earthquake)
-│   ├── impact.py             # impact calculation logic + epicenter definitions
-│   ├── stats.py              # risk-class distribution
-│   ├── traffic.py, traffic_model.py, roadgraph.py, restrictions.py
+│   ├── seismic/              # earthquake assessment and risk statistics
+│   ├── traffic/              # directed OSM graph, traffic model and restrictions
+│   ├── environment/          # emissions, dispersion and station observations
+│   ├── emergency/            # facility routing and clipped accessibility grid
 │   ├── scripts/                # OSM road data preparation
 │   ├── tests/                  # AI unit tests
 │   └── requirements.txt
@@ -390,6 +391,26 @@ In Green Spaces, choosing a sector updates the mapped area, coverage, and counts
 - `POST /api/environment/simulate`: `{ "hour": 8, "restrictions": [], "wind": { "speedKmh": 12, "directionDeg": 230 }, "background": [{ "lat": 44.4, "lon": 26.1, "background": { "PM2.5": 10, "PM10": 20 } }] }`; returns baseline/simulated road emissions, network metrics and wind-dispersed PM2.5/PM10 deltas on the CAMS grid when meteorology allows.
 - From Traffic Intelligence, **Analyze environmental impact** passes the active traffic scenario to this endpoint. See the feature methodology and limitations above; EEA E2a station data are measured submissions but provisional, while Open-Meteo/CAMS and all traffic-derived estimates are modeled.
 - Tests are grouped by flow inside each service: `ai/tests/traffic`, `ai/tests/environment`, `backend/tests/address`, `backend/tests/environment`, and `frontend/tests/{routing,environment}`. Run `python -m unittest discover ai -v` from the repository root and `npm test` from `backend/` or `frontend/`.
+
+### Emergency Management
+
+The module has one map with **Facilities**, **Intervention Routes**, and **Vulnerable Areas**. OpenStreetMap via Overpass supplies hospitals, fire stations and the Bucharest boundary (`ISO3166-2=RO-B`). Facilities are merged when nearby or overlapping objects share a name or address, or when they share a Wikidata ID. Hospital eligibility requires affirmative OSM emergency-department tagging or a mapped emergency ward within the hospital grounds. Missing names, addresses, sectors and emergency department information remain unknown.
+
+Intervention routes snap places within 150 m of the OSM driving network. The medical route leads from the selected point to the hospital. The intervention route leads from a fire station to the selected point. The service minimizes modeled driving time and traverses directed road edges, using the Traffic Intelligence baseline for a fixed reference hour. You can also select a specific facility.
+
+Vulnerability uses a regular hex grid clipped to the published city boundary with Shapely. Each cell samples the road point inside it nearest to the polygon's representative point. Two multi-source shortest-path searches cover all cells, using reverse edges for travel toward hospitals and forward edges from fire stations. Combined accessibility uses the longer time when both are available. The map distinguishes unavailable inputs from locations that cannot reach a known facility on the modeled graph. Counts and percentages describe cells. The default thresholds of 5, 10 and 15 minutes are application assumptions.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/emergency/facilities` | OSM facilities, summary counts and retrieval date |
+| `POST /api/emergency/routes` | `destination: {lat, lon}` with optional `hospitalId` and `fireStationId` |
+| `GET /api/emergency/vulnerability` | Clipped GeoJSON cells, accessibility results and category counts |
+
+In **Vulnerable Areas**, enable **Show vulnerable corridors** to see the 20 road segments used by routes for the most grid cells in the selected view. The combined view includes cells with both routes and counts each cell once per segment. Select a segment to see its count. This measures route overlap in the reference scenario. It uses the cached grid calculation and makes no external routing requests.
+
+Set `EMERGENCY_CELL_SIZE_M` (default 500, range 250–1500), `EMERGENCY_REFERENCE_HOUR` (default 8, range 0–23) and `EMERGENCY_THRESHOLDS_MINUTES` (default `5,10,15`, three increasing positive values up to 120) in the Compose environment or the local backend environment. Use the existing MapTiler map key and `ROADS_PATH` setup. If the MapTiler style cannot load, the module draws the local OSM road network as its base map. No additional API keys or database tables are required.
+
+Express shares one public Overpass request across concurrent loads and caches successful results for six hours in memory. It retains the last successful result during provider outages and rechecks after a short cooldown. Vulnerability is computed once per successful facility snapshot per backend process. Routes and vulnerability use zero TomTom requests. The estimates inherit the road extract's coverage and one-way flags. Junction turn restrictions and facility entrances are outside the current road model. OSM tag completeness and the fixed modeled traffic hour also affect estimates. This module supports planning. Estimated driving times exclude dispatch, staffing and emergency vehicle behavior.
 
 ### AI service (`ai/`)
 

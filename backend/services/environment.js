@@ -53,7 +53,7 @@ async function requestJson(url, options = {}) {
   }
 }
 
-async function requestOverpass(query) {
+async function requestOverpass(query, retries = OVERPASS_TIMEOUT_RETRIES) {
   for (let attempt = 0; ; attempt += 1) {
     try {
       const data = await requestJson(OVERPASS_URL, {
@@ -67,7 +67,7 @@ async function requestOverpass(query) {
       return data
     } catch (error) {
       const timedOut = error.name === 'TimeoutError' || error.providerStatus === 504
-      if (!timedOut || attempt === OVERPASS_TIMEOUT_RETRIES) throw error
+      if (!timedOut || attempt === retries) throw error
     }
   }
 }
@@ -382,4 +382,5 @@ module.exports = {
   featureArea,
   contains,
   rasterCoverage,
+  requestOverpass,
 }

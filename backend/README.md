@@ -53,7 +53,7 @@ Errors:
 3. `POST` them with magnitude and epicenter to `{AI_SERVICE_URL}/simulate/earthquake`.
 4. Return the AI service response unchanged (`summary`, `assessment`, `buildings`).
 
-The backend contains no impact logic; change it in `ai/impact.py`.
+The backend contains no impact logic; change it in `ai/seismic/impact.py`.
 
 ## Configuration
 

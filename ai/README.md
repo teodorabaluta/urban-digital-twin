@@ -16,12 +16,10 @@ ai/
 ├── scripts/           # OSM road data preparation
 ├── tests/             # AI unit tests
 ├── main.py            # FastAPI app: request models and endpoints
-├── impact.py          # earthquake impact logic + epicenter definitions (no I/O)
-├── stats.py           # risk-class distribution logic
-├── traffic.py         # traffic API-facing orchestration
-├── traffic_model.py   # OSM network and baseline demand/speeds
-├── roadgraph.py       # snapping, graph connectivity and routing
-├── restrictions.py    # traffic restriction simulation
+├── seismic/           # impact, epicenters and risk distribution
+├── traffic/           # OSM network, baseline, graph and restrictions
+├── environment/       # emissions, dispersion and EEA observations
+├── emergency/         # directed accessibility and clipped hex grids
 └── requirements.txt
 ```
 
@@ -35,6 +33,8 @@ ai/
 | POST | `/simulate/earthquake` | Run a simulation |
 | POST | `/environment/simulate` | Compare traffic emissions and PM dispersion for a scenario |
 | GET | `/environment/stations` | Recent provisional EEA station observations, when available |
+| POST | `/emergency/routes` | Directed routes from the existing road graph for a destination |
+| POST | `/emergency/vulnerability` | Calculate hospital and fire station accessibility for the clipped hex grid |
 
 Interactive docs (when running the AI service locally): `http://localhost:8000/docs`. In Docker the service is **not published on the host**; only the backend reaches it at `http://ai:8000`.
 
@@ -142,4 +142,4 @@ python -m unittest discover ai -v
 - Environmental emission and dispersion assumptions and limitations are documented in the root README. EEA station access uses `pyarrow`; provider failures return an empty collection so other environmental layers remain usable.
 - Traffic scenarios are simulated with the existing OSM graph model before the environment service compares emissions. The Gaussian screening calculation only estimates PM2.5/PM10 concentration deltas at supplied CAMS grid receptors and requires non-calm wind plus background values; it does not estimate NO2 chemistry.
 - AI tests are grouped by flow in `tests/traffic/` and `tests/environment/`; the OSM fetch script is in `scripts/traffic/`.
-- The Docker image runs as a non-root user and copies explicit files (`main.py`, `impact.py`, `stats.py`); add new modules to `docker/Dockerfile`.
+- The Docker image runs as a non-root user and copies `main.py` and each functional package explicitly.

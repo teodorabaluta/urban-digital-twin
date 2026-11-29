@@ -13,7 +13,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from roadgraph import RoadGraph, distance_m
+from traffic.roadgraph import RoadGraph, distance_m
 
 ROADS_PATH = Path(os.environ.get("ROADS_PATH", "/data/roads.json"))
 
@@ -139,7 +139,7 @@ def compute_baseline(network: Network, hour: int) -> dict:
 def get_network() -> Network:
     if not ROADS_PATH.exists():
         raise FileNotFoundError(
-            f"{ROADS_PATH} not found. Run `python ai/scripts/fetch_roads.py`."
+            f"{ROADS_PATH} not found. Run `python ai/scripts/traffic/fetch_roads.py`."
         )
     return Network(json.loads(ROADS_PATH.read_text(encoding="utf-8")))
 

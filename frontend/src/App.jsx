@@ -5,6 +5,7 @@ import RiskSidebar from './components/RiskSidebar'
 import RiskMap from './components/RiskMap'
 import TrafficPage from './components/TrafficPage'
 import EnvironmentPage from './components/EnvironmentPage'
+import EmergencyPage from './components/EmergencyPage'
 import { useLanguage } from './languages/LanguageContext'
 import { moduleFromPath, pathForModule } from './routing'
 import { fetchJson } from './api'
@@ -16,6 +17,7 @@ function App() {
   const [activeModule, setActiveModule] = useState(
     () => moduleFromPath(window.location.pathname) ?? 'dashboard',
   )
+  const emergencyActive = activeModule === 'emergency'
   const [riskBuildings, setRiskBuildings] = useState([])
   const [buildingsStatus, setBuildingsStatus] = useState('loading')
   const [simulationError, setSimulationError] = useState(null)
@@ -63,14 +65,16 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (emergencyActive) return
     fetchJson('/api/epicenters')
       .then((data) => setEpicenters(Array.isArray(data) ? data : []))
       .catch((error) => console.error('Failed to load epicenters:', error))
-  }, [])
+  }, [emergencyActive])
 
   const selectedEpicenter = epicenters.find((item) => item.key === epicenter)
 
   useEffect(() => {
+    if (emergencyActive) return
     fetchJson('/api/risk-buildings')
       .then((data) => {
         setRiskBuildings(Array.isArray(data) ? data : [])
@@ -80,7 +84,7 @@ function App() {
         console.error('Failed to load buildings:', error)
         setBuildingsStatus('error')
       })
-  }, [])
+  }, [emergencyActive])
 
   const filteredBuildings = useMemo(
     () =>
@@ -98,6 +102,7 @@ function App() {
   )
 
   useEffect(() => {
+    if (emergencyActive) return
     const controller = new AbortController()
 
     // Debounced so typing in the search box does not flood the API
@@ -126,7 +131,7 @@ function App() {
       clearTimeout(timeout)
       controller.abort()
     }
-  }, [filteredBuildings])
+  }, [filteredBuildings, emergencyActive])
 
   const displayedBuildings = simulationResult?.buildings || filteredBuildings
 
@@ -185,6 +190,10 @@ function App() {
 
   if (activeModule === 'environment') {
     return <EnvironmentPage setActiveModule={navigateToModule} />
+  }
+
+  if (activeModule === 'emergency') {
+    return <EmergencyPage setActiveModule={navigateToModule} />
   }
 
   if (activeModule !== 'risk') {

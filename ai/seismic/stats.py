@@ -1,4 +1,4 @@
-from impact import js_round, normalize_text
+from seismic.impact import js_round, normalize_text
 
 
 def get_seismic_class(risk_class) -> str:

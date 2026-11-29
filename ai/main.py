@@ -1,15 +1,17 @@
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from impact import EPICENTERS, simulate_earthquake
-from stats import get_risk_distribution
-from traffic import get_network, list_roads, simulate_traffic
-from restrictions import select_section
-from roadgraph import SelectionError
-from environment import simulate_environment
-from eea_stations import get_station_data
+from seismic.impact import EPICENTERS, simulate_earthquake
+from seismic.stats import get_risk_distribution
+from traffic.service import get_network, list_roads, simulate_traffic
+from traffic.restrictions import select_section
+from traffic.roadgraph import SelectionError
+from environment.model import simulate_environment
+from environment.eea_stations import get_station_data
+from emergency.routing import intervention_routes
+from emergency.vulnerability import vulnerability
 
 app = FastAPI(title="Urban Digital Twin AI", version="1.2.0")
 
@@ -34,6 +36,29 @@ class TrafficRequest(BaseModel):
 class RoadPoint(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
+
+
+class EmergencyFacility(RoadPoint):
+    id: str = Field(max_length=80)
+    type: Literal["hospital", "fireStation"]
+    emergencyDepartment: bool | None = None
+
+
+class EmergencyRequest(BaseModel):
+    facilities: list[EmergencyFacility] = Field(max_length=500)
+    hour: int = Field(ge=0, le=23)
+
+
+class EmergencyRoutesRequest(EmergencyRequest):
+    destination: RoadPoint
+    hospitalId: str | None = Field(default=None, max_length=80)
+    fireStationId: str | None = Field(default=None, max_length=80)
+
+
+class EmergencyGridRequest(EmergencyRequest):
+    boundary: dict[str, Any]
+    cellSizeM: int = Field(ge=250, le=1500)
+    thresholds: tuple[float, float, float]
 
 
 class SectionRequest(BaseModel):
@@ -137,3 +162,28 @@ def environment_simulation(request: EnvironmentRequest):
 @app.get("/environment/stations")
 def environment_stations():
     return get_station_data()
+
+
+@app.post("/emergency/routes")
+def emergency_routes(request: EmergencyRoutesRequest):
+    try:
+        return intervention_routes(
+            get_network(), [facility.model_dump() for facility in request.facilities],
+            request.destination.model_dump(), request.hour, request.hospitalId, request.fireStationId,
+        )
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+@app.post("/emergency/vulnerability")
+def emergency_vulnerability(request: EmergencyGridRequest):
+    low, medium, high = request.thresholds
+    if not 0 < low < medium < high <= 120:
+        raise HTTPException(status_code=422, detail="Invalid accessibility thresholds")
+    try:
+        return vulnerability(
+            get_network(), [facility.model_dump() for facility in request.facilities],
+            request.boundary, request.hour, request.cellSizeM, request.thresholds,
+        )
+    except (FileNotFoundError, ValueError) as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error

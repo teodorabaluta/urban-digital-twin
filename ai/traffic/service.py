@@ -4,8 +4,8 @@ import math
 from collections import Counter, defaultdict
 from functools import lru_cache
 
-from traffic_model import CLOSED, HOURLY_PROFILE, Network, get_network as load_network, level_of, speed_ratio
-from restrictions import run_simulation
+from traffic.model import CLOSED, HOURLY_PROFILE, Network, get_network as load_network, level_of, speed_ratio
+from traffic.restrictions import run_simulation
 
 LEVELS = ["free", "moderate", "heavy", "severe"]
 

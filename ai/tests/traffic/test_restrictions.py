@@ -1,9 +1,9 @@
 """Focused graph and restriction tests; run with `python -m unittest discover ai`."""
 import unittest
 
-from restrictions import run_simulation, select_section
-from roadgraph import SelectionError
-from traffic_model import Network
+from traffic.restrictions import run_simulation, select_section
+from traffic.roadgraph import SelectionError
+from traffic.model import Network
 
 
 class RestrictionGraphTests(unittest.TestCase):

@@ -1386,6 +1386,126 @@ body.resizing-sidebar {
   flex: 1 1 130px;
 }
 
+.emergency-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.emergency-map {
+  position: relative;
+}
+
+.emergency-map-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 80px);
+  margin: 0;
+  padding: 6px 9px;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 8px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.emergency-panel h2,
+.emergency-details-heading h2 {
+  margin: 0;
+}
+
+.emergency-marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  font: 700 15px/1 sans-serif;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.45);
+  cursor: pointer;
+}
+
+.emergency-marker-hospital {
+  background: #2563eb;
+}
+.emergency-marker-fireStation {
+  background: #dc2626;
+}
+.emergency-marker-confirmed {
+  outline: 2px solid #2563eb;
+}
+.emergency-marker:focus-visible {
+  outline: 3px solid #facc15;
+}
+
+.emergency-destination {
+  display: block;
+  width: 23px;
+  height: 23px;
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  background: #334155;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.45);
+}
+
+.map-legend .emergency-legend-confirmed {
+  background: #2563eb;
+  outline: 1px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.emergency-legend,
+.emergency-details dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.emergency-legend > div,
+.emergency-details dl > div,
+.emergency-details-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.emergency-legend dd,
+.emergency-details dd {
+  margin: 0;
+  text-align: right;
+}
+
+.emergency-legend dd {
+  white-space: nowrap;
+}
+
+.emergency-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+}
+
+.emergency-details {
+  display: grid;
+  gap: 12px;
+}
+
+.emergency-details small {
+  display: block;
+  margin-top: 4px;
+}
+
+.emergency-select .filter-input {
+  margin-bottom: 0;
+}
+
 .traffic-selection-hint {
   display: flex;
   align-items: center;

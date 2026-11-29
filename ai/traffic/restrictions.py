@@ -20,8 +20,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from roadgraph import RoadGraph, SelectionError, Snap
-from traffic_model import (
+from traffic.roadgraph import RoadGraph, SelectionError, Snap
+from traffic.model import (
     CLOSED,
     FULLY_CLOSED_SHARE,
     Network,
@@ -140,7 +140,7 @@ def _snap_json(snap: Snap) -> dict:
 
 
 def _point_along(coords: list[list[float]], target_m: float) -> dict:
-    from roadgraph import distance_m
+    from traffic.roadgraph import distance_m
 
     walked = 0.0
     for a, b in zip(coords, coords[1:]):
@@ -158,7 +158,7 @@ def _point_along(coords: list[list[float]], target_m: float) -> dict:
 def parse_restrictions(network: Network, raw_items: list[dict]):
     """Turns API restrictions into `Restriction`s. Invalid ones are skipped and
     reported as `{id, code}` errors."""
-    from traffic_model import ROAD_CLASSES  # noqa: F401  (kept for clarity)
+    from traffic.model import ROAD_CLASSES  # noqa: F401  (kept for clarity)
 
     restrictions, errors = [], []
     for raw in raw_items:

@@ -10,7 +10,7 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - `ai/`: Python 3.12 + FastAPI, port 8000. Owns earthquake impact, risk statistics, traffic simulation, and environmental emission/dispersion calculations. `eea_stations.py` fetches recent EEA observations; backend and frontend must not reimplement AI calculations.
 - `frontend/`: React 19 + Vite (ESM), react-map-gl/MapLibre, served by nginx in Docker (host 8080).
 - Frontend module URLs are defined in `frontend/src/routing.js`; preserve direct navigation and browser history when adding flows. nginx serves the SPA entry point for module paths.
-- Traffic Intelligence: `ai/traffic_model.py` owns OSM ways, demand and baseline speed; `ai/roadgraph.py` builds directed connectivity, snapping and A*; `ai/restrictions.py` applies graph restrictions; `ai/traffic.py` exposes modeled state and hotspots. Section selection is `/traffic/section` and `/api/traffic/section`; state accepts a `restrictions` list. Live mode shows TomTom flow tiles proxied by `backend/routes/traffic.js` (`TOMTOM_API_KEY`, never exposed to the browser). Simulated traffic is modeled, not real-time; say so in UI and docs.
+- Traffic Intelligence: `ai/traffic/model.py` owns OSM ways, demand and baseline speed; `ai/traffic/roadgraph.py` builds directed connectivity, snapping and A*; `ai/traffic/restrictions.py` applies graph restrictions; `ai/traffic/service.py` exposes modeled state and hotspots. Section selection is `/traffic/section` and `/api/traffic/section`; state accepts a `restrictions` list. Live mode shows TomTom flow tiles proxied by `backend/routes/traffic.js` (`TOMTOM_API_KEY`, never exposed to the browser). Simulated traffic is modeled, not real-time; say so in UI and docs.
 - `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
 - Risk imports include the AMCCRS technical assessment year. Apply `db/init.sql` to existing volumes before backfilling from the CSV. Preserve IDs and coordinates, skip ambiguous matches, and default missing import dates to the migration day. Keep source update dates unset unless documented by the provider.
 - Use `DataProvenance` for the common source, data type, and date section in Risk, Traffic and Environmental Monitoring. Forecast wall-clock times follow the Bucharest provider time zone.
@@ -25,6 +25,10 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - Air Quality and Pollution Concentration show the citywide minimum and maximum from the active surface points below their fixed legends.
 - Blend AQI colors between category midpoints in the Air Quality raster and keep the thresholds in the legend.
 - `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
+- Keep AI implementation in `ai/seismic`, `ai/traffic`, `ai/environment` and `ai/emergency`, with `ai/main.py` as the FastAPI entry point. Include each package explicitly in the AI Dockerfile.
+- Emergency Management reuses OSM facility retrieval, the directed traffic graph and the fixed modeled baseline. Cache vulnerability by the OSM facility snapshot and keep missing inputs distinct from graph-inaccessible locations. `EMERGENCY_CELL_SIZE_M`, `EMERGENCY_REFERENCE_HOUR` and `EMERGENCY_THRESHOLDS_MINUTES` configure the analysis.
+- Emergency Management falls back to the local OSM road layer if the MapTiler style fails. Its entry point has no dependency on the seismic database.
+- Rank emergency corridors by the number of distinct grid cells whose reference routes use each road edge. In the combined view, include only cells with both routes and deduplicate shared edges.
 
 ## Commands
 
@@ -47,7 +51,7 @@ Tests live under service-local flow folders: `ai/tests/{traffic,environment}`, `
 
 - Backend uses CommonJS (`require`); frontend uses ESM/JSX; `ai/` is typed Python (FastAPI + Pydantic).
 - Use explicit `COPY` lines in Dockerfiles (no `COPY . .`), to avoid copying secrets into images.
-- Changing impact logic: edit `ai/impact.py` only. Keep the response shape (`summary`, `assessment`, `buildings`) stable, since the frontend consumes it; `Math.round` semantics are reproduced by `js_round`.
+- Changing impact logic: edit `ai/seismic/impact.py` only. Keep the response shape (`summary`, `assessment`, `buildings`) stable, since the frontend consumes it; `Math.round` semantics are reproduced by `js_round`.
 - Each service has its own `docker/Dockerfile`; the build context is the service folder. Do not add `docker` to a `.dockerignore`.
 - The frontend API URL comes from `VITE_API_URL` (build time), default `http://localhost:5000`. Do not hardcode URLs.
 - Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`, `TOMTOM_API_KEY`, environmental provider cache/timeouts). Never commit `.env` files, keys or passwords.

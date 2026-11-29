@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import patch
 
-from environment import dispersion_delta, emission_factors, simulate_environment
-from eea_stations import _column, get_station_data
-from traffic_model import Network
+from environment.model import dispersion_delta, emission_factors, simulate_environment
+from environment.eea_stations import _column, get_station_data
+from traffic.model import Network
 
 
 class EnvironmentModelTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class EnvironmentModelTests(unittest.TestCase):
 
     def test_station_parser_normalizes_field_names_and_provider_failure_is_empty(self):
         self.assertEqual(_column({"AirQualityStationEoICode": "RO001"}, "AirQualityStationEoICode"), "RO001")
-        with patch("eea_stations._get", side_effect=OSError("provider down")):
+        with patch("environment.eea_stations._get", side_effect=OSError("provider down")):
             result = get_station_data(force=True)
         self.assertEqual(result["features"], [])
         self.assertIn("unavailable", result["mode"])
@@ -46,7 +46,7 @@ class EnvironmentModelTests(unittest.TestCase):
                             "oneway": False, "maxspeed": 50}])
         restriction = {"id": "zone", "type": "area", "lat": 44.4268, "lon": 26.1025,
                        "radius_m": 100, "direction": "both"}
-        with patch("environment.get_network", return_value=network):
+        with patch("environment.model.get_network", return_value=network):
             result = simulate_environment(8, [restriction], None, [])
         self.assertNotEqual(result["emissions"]["baselineGph"]["NOx"],
                             result["emissions"]["simulatedGph"]["NOx"])
@@ -69,7 +69,7 @@ class EnvironmentModelTests(unittest.TestCase):
             for lat in [44.42, 44.43]
         ]
         wind = {"speedKmh": 10, "directionDeg": 0}
-        with patch("environment.get_network", return_value=network):
+        with patch("environment.model.get_network", return_value=network):
             result = simulate_environment(8, [restriction], wind, receptors)
             baseline = simulate_environment(8, [], wind, receptors)
 

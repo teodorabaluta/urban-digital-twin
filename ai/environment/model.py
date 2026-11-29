@@ -12,8 +12,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from traffic import get_network
-from restrictions import run_simulation
+from traffic.service import get_network
+from traffic.restrictions import run_simulation
 
 GUIDEBOOK_URL = "https://www.eea.europa.eu/en/analysis/publications/emep-eea-guidebook-2023"
 ROAD_TRANSPORT_URL = "https://copert.emisia.com/wp-content/uploads/2024/07/1.A.3.b.i-iv-Road-transport-2024.pdf"

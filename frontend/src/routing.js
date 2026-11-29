@@ -3,7 +3,7 @@ export const MODULE_PATHS = Object.freeze({
   risk: '/risk-analysis',
   traffic: '/traffic-intelligence',
   environment: '/environmental-monitoring',
-  emergency: '/emergency-response',
+  emergency: '/emergency-management',
 })
 
 const MODULE_BY_PATH = Object.fromEntries(
@@ -13,6 +13,7 @@ const MODULE_BY_PATH = Object.fromEntries(
 export function moduleFromPath(pathname) {
   const normalizedPath = pathname.replace(/\/+$/, '') || '/'
   if (normalizedPath === '/dashboard') return 'dashboard'
+  if (normalizedPath === '/emergency-response') return 'emergency'
   return MODULE_BY_PATH[normalizedPath] ?? null
 }
 

@@ -3,6 +3,82 @@ export const LANGUAGES = ['en', 'ro']
 export const translations = {
   en: {
     appName: 'Urban Digital Twin',
+    emergency: {
+      title: 'Emergency Management',
+      description:
+        'Explore emergency facilities, estimated driving routes and accessibility across Bucharest.',
+      mode: 'Map view',
+      facilities: 'Facilities',
+      routes: 'Intervention Routes',
+      vulnerability: 'Vulnerable Areas',
+      metric: 'Accessibility view',
+      combined: 'Combined',
+      hospitals: 'Hospitals',
+      fireStations: 'Fire stations',
+      highCells: 'High or very high vulnerability',
+      hospital: 'Hospital',
+      fireStation: 'Fire station',
+      hospitalRoute: 'Route to emergency hospital',
+      fireStationRoute: 'Route from fire station',
+      sector: 'Administrative sector',
+      address: 'Address',
+      facilityType: 'Facility type',
+      department: 'Emergency department',
+      departmentYes: 'Confirmed in OpenStreetMap',
+      departmentNo: 'Marked unavailable in OpenStreetMap',
+      departmentUnknown: 'Not specified in OpenStreetMap',
+      source: 'Data source',
+      osm: 'OpenStreetMap contributors via Overpass',
+      unnamed: 'Name unavailable',
+      destination: 'Destination',
+      routeInstruction:
+        'Select a point on the map. A hospital route leads to an emergency department. A fire station route leads to the selected point.',
+      automatic: 'Automatically select by shortest driving time',
+      clearDestination: 'Clear destination',
+      drivingEstimate:
+        'Estimated driving times for planning. Actual emergency response times vary.',
+      routeResults: 'Estimated routes',
+      hospitalDirection: 'Selected point → hospital',
+      fireStationDirection: 'Fire station → selected point',
+      cannotSnap:
+        'The selected point is too far from a road in the available network.',
+      cellDetails: 'Cell accessibility',
+      corridors: 'Show vulnerable corridors',
+      corridorMethod:
+        'Highlights up to 20 road segments shared by the most estimated routes. These counts measure route overlap for grid cells.',
+      corridorSegment: 'Highlighted road segment',
+      selectCorridor: 'Select a segment',
+      noCorridors: 'No corridor data is available for this view.',
+      corridorCells:
+        'Used by routes for {count} of {total} cells with estimated access.',
+      whyMissing:
+        'There is insufficient road or facility data to assess the selected view.',
+      whyInaccessible:
+        'The available directed road network has no connecting route for at least one service in this view.',
+      whyCombined:
+        'The longer estimated drive determines the combined category.',
+      whySingle:
+        'The estimated driving time for this service determines the category.',
+      good: 'Good accessibility',
+      moderate: 'Moderate vulnerability',
+      high: 'High vulnerability',
+      veryHigh: 'Very high vulnerability',
+      missing: 'Insufficient data',
+      inaccessible: 'Inaccessible on the modeled network',
+      minutes: '{value} min',
+      kilometres: '{value} km',
+      cellCount: '{count} · {percent}',
+      gridMethod:
+        '{size} m grid clipped to Bucharest. Percentages refer to grid cells. Thresholds are application assumptions.',
+      trafficModel: 'Reference traffic · modeled weekday at {hour}:00',
+      cached: 'Showing the last available OpenStreetMap data.',
+      localBaseMap: 'Showing the local OpenStreetMap road network.',
+      baseMapUnavailable: 'Base map is unavailable.',
+      loading: 'Loading emergency accessibility data…',
+      loadError: 'Emergency data is temporarily unavailable.',
+      retry: 'Retry',
+      close: 'Close',
+    },
     dataProvenance: {
       title: 'About the data',
       source: 'Source',
@@ -47,8 +123,8 @@ export const translations = {
         text: 'Environmental indicators, pollution and air quality.',
       },
       emergency: {
-        title: 'Emergency Response',
-        text: 'Intervention scenarios and evacuation routes.',
+        title: 'Emergency Management',
+        text: 'Emergency facilities, driving routes and geographic accessibility.',
       },
     },
     app: {
@@ -365,6 +441,82 @@ export const translations = {
   },
   ro: {
     appName: 'Geamănul Digital Urban',
+    emergency: {
+      title: 'Managementul urgențelor',
+      description:
+        'Explorează facilitățile, rutele auto estimate și accesibilitatea serviciilor de urgență în București.',
+      mode: 'Mod de afișare',
+      facilities: 'Facilități',
+      routes: 'Rute de intervenție',
+      vulnerability: 'Zone vulnerabile',
+      metric: 'Tip de accesibilitate',
+      combined: 'Combinat',
+      hospitals: 'Spitale',
+      fireStations: 'Stații de pompieri',
+      highCells: 'Vulnerabilitate ridicată sau foarte ridicată',
+      hospital: 'Spital',
+      fireStation: 'Stație de pompieri',
+      hospitalRoute: 'Rută către spitalul de urgență',
+      fireStationRoute: 'Rută de la stația de pompieri',
+      sector: 'Sector administrativ',
+      address: 'Adresă',
+      facilityType: 'Tipul facilității',
+      department: 'Serviciu de urgență',
+      departmentYes: 'Confirmat în OpenStreetMap',
+      departmentNo: 'Marcat indisponibil în OpenStreetMap',
+      departmentUnknown: 'Nespecificat în OpenStreetMap',
+      source: 'Sursa datelor',
+      osm: 'Contribuitorii OpenStreetMap, prin Overpass',
+      unnamed: 'Nume indisponibil',
+      destination: 'Destinație',
+      routeInstruction:
+        'Alege un punct pe hartă. Ruta către spital duce la un serviciu de urgență. Ruta de la pompieri duce la punctul ales.',
+      automatic: 'Alegere automată după cel mai scurt timp auto',
+      clearDestination: 'Șterge destinația',
+      drivingEstimate:
+        'Timpi auto estimați pentru planificare. Timpii reali de intervenție pot varia.',
+      routeResults: 'Rute estimate',
+      hospitalDirection: 'Punctul ales → spital',
+      fireStationDirection: 'Stația de pompieri → punctul ales',
+      cannotSnap:
+        'Punctul ales este prea departe de un drum din rețeaua disponibilă.',
+      cellDetails: 'Accesibilitatea celulei',
+      corridors: 'Arată coridoarele vulnerabile',
+      corridorMethod:
+        'Evidențiază până la 20 de segmente folosite de rutele estimate pentru cele mai multe celule.',
+      corridorSegment: 'Segment rutier evidențiat',
+      selectCorridor: 'Alege un segment',
+      noCorridors: 'Nu există date despre coridoare pentru această afișare.',
+      corridorCells:
+        'Folosit de rutele pentru {count} din {total} de celule cu acces estimat.',
+      whyMissing:
+        'Datele despre drumuri sau facilități sunt insuficiente pentru categoria selectată.',
+      whyInaccessible:
+        'Rețeaua rutieră direcționată disponibilă nu oferă o rută pentru cel puțin un serviciu din modul ales.',
+      whyCombined:
+        'Cel mai lung dintre cei doi timpi auto estimează categoria combinată.',
+      whySingle:
+        'Timpul auto estimat pentru acest serviciu determină categoria.',
+      good: 'Accesibilitate bună',
+      moderate: 'Vulnerabilitate moderată',
+      high: 'Vulnerabilitate ridicată',
+      veryHigh: 'Vulnerabilitate foarte ridicată',
+      missing: 'Date insuficiente',
+      inaccessible: 'Inaccesibil pe rețeaua modelată',
+      minutes: '{value} min',
+      kilometres: '{value} km',
+      cellCount: '{count} · {percent}',
+      gridMethod:
+        'Grilă de {size} m decupată la București. Procentele se referă la celulele grilei. Pragurile sunt ipoteze ale aplicației.',
+      trafficModel: 'Trafic de referință · zi lucrătoare modelată la {hour}:00',
+      cached: 'Se afișează ultimele date OpenStreetMap disponibile.',
+      localBaseMap: 'Se afișează rețeaua rutieră locală OpenStreetMap.',
+      baseMapUnavailable: 'Harta de bază este indisponibilă.',
+      loading: 'Se încarcă datele de accesibilitate…',
+      loadError: 'Datele pentru urgențe sunt temporar indisponibile.',
+      retry: 'Reîncearcă',
+      close: 'Închide',
+    },
     dataProvenance: {
       title: 'Despre date',
       source: 'Sursă',
@@ -409,8 +561,8 @@ export const translations = {
         text: 'Indicatori de mediu, poluare și calitatea aerului.',
       },
       emergency: {
-        title: 'Răspuns la urgențe',
-        text: 'Scenarii de intervenție și rute de evacuare.',
+        title: 'Managementul urgențelor',
+        text: 'Facilități de urgență, rute auto și accesibilitate geografică.',
       },
     },
     app: {
