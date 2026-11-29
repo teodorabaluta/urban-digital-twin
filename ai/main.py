@@ -1,12 +1,29 @@
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from impact import EPICENTERS, simulate_earthquake
 from stats import get_risk_distribution
+from traffic import list_roads, simulate_traffic
 
-app = FastAPI(title="Urban Digital Twin AI", version="1.1.0")
+app = FastAPI(title="Urban Digital Twin AI", version="1.2.0")
+
+
+class Zone(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    radius_m: float = Field(gt=0, le=5000)
+
+
+class SpeedZone(Zone):
+    max_speed: int = Field(ge=10, le=130)
+
+
+class TrafficRequest(BaseModel):
+    hour: int = Field(default=8, ge=0, le=23)
+    closures: list[Zone] = Field(default_factory=list, max_length=20)
+    speed_zones: list[SpeedZone] = Field(default_factory=list, max_length=20)
 
 
 class Building(BaseModel):
@@ -53,3 +70,23 @@ def earthquake(request: EarthquakeRequest):
         [building.model_dump() for building in request.buildings],
         request.lang,
     )
+
+
+@app.get("/traffic/roads")
+def traffic_roads():
+    try:
+        return list_roads()
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+
+
+@app.post("/traffic/state")
+def traffic_state(request: TrafficRequest):
+    try:
+        return simulate_traffic(
+            request.hour,
+            [zone.model_dump() for zone in request.closures],
+            [zone.model_dump() for zone in request.speed_zones],
+        )
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error))
