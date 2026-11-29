@@ -40,6 +40,7 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 - SQL queries use parameters (`$1`, ...) for any user-supplied value.
 - Keep changes small and targeted; do not reformat untouched files.
 - The UI supports English and Romanian. All UI strings live in rontend/src/languages/translations.js (add every key to both languages, use `t('key')`, never hardcode text in components). The AI assessment text is translated in i/impact.py (TEXTS) using the lang sent by the frontend. Default language: `DEFAULT_LANGUAGE` (build time).
+- Sidebars must use `ResizableSidebar` (CSS var `--sidebar-width`; resizing must not change text size); do not set a fixed sidebar width. Non-map UI scales on large screens via `--ui-scale` (`utils/uiScale.js`, applied with `zoom`); use it for new top-level UI blocks, never on the map canvas.
 - Frontend code is formatted with Prettier (`.prettierrc`): run `npm run format` and `npm run lint` in `frontend/` before finishing.
 - **Always** update `README.md` and `AGENTS.md` in the same change whenever you add or change a feature, API, env variable, structure or startup step (including the Mermaid diagrams). Do not leave docs for later.
 

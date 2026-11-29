@@ -21,6 +21,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 ## Features
 
 - **Dashboard** with modules: Risk Analysis and Traffic Intelligence (implemented: live TomTom traffic mode, hourly modelled traffic map, congestion hotspots, road-closure and speed-limit simulation), Environmental Monitoring, Emergency Response (placeholders for future work).
+- **Responsive, resizable side panel**: its initial width and text size follow the screen size (1x up to 1920 px, 1.5x at 3840 px, also applied to the menu, headers and details panel), and it can be dragged (or resized with the arrow keys; double-click resets) - resizing changes the layout only (text size stays fixed and follows the screen, so a wider panel fits more per line). The width is saved in localStorage.
 - **Interactive map** (MapLibre GL + MapTiler) showing buildings at seismic risk, colored by risk class.
 - **Filtering** by sector and address search.
 - **Building details**: street, number, sector, year built, risk class.
