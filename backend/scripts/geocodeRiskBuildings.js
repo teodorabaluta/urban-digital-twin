@@ -3,6 +3,8 @@ const pool = require('../config/db')
 require('dotenv').config()
 
 const MAPTILER_API_KEY = process.env.MAPTILER_API_KEY
+// keys restricted to allowed origins reject requests without an Origin header
+const MAPTILER_ORIGIN = process.env.MAPTILER_ORIGIN || 'http://localhost:8080'
 
 async function geocodeAddress(address) {
   try {
@@ -10,7 +12,9 @@ async function geocodeAddress(address) {
       address
     )}.json?key=${MAPTILER_API_KEY}&language=ro&limit=1`
 
-    const response = await axios.get(url)
+    const response = await axios.get(url, {
+      headers: { Origin: MAPTILER_ORIGIN, Referer: `${MAPTILER_ORIGIN}/` },
+    })
 
     const features = response.data.features
     if (!features || features.length === 0) {
