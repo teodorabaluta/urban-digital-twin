@@ -22,9 +22,10 @@ backend/
 ├── services/
 │   ├── aiClient.js               # HTTP client for the AI service
 │   └── buildingsRepository.js    # shared DB query for geocoded buildings
-└── scripts/
-    ├── importRiskBuildings.js    # loads data/RiscSeismic.csv into risk_buildings
-    └── geocodeRiskBuildings.js   # fills latitude/longitude via MapTiler
+├── scripts/
+│   ├── importRiskBuildings.js    # loads data/RiscSeismic.csv into risk_buildings
+│   └── geocodeRiskBuildings.js   # fills latitude/longitude via MapTiler
+└── tests/                        # Node.js utility tests
 ```
 
 ## Endpoints
@@ -96,6 +97,7 @@ npm run dev        # nodemon; or: npm start
 ```bash
 npm run import              # CSV -> risk_buildings (skips if the table is not empty; --reset to redo)
 npm run geocode             # needs MAPTILER_API_KEY
+npm test                    # backend tests
 ```
 
 `import` reads `data/RiscSeismic.csv` (override with `CSV_PATH`), normalizes street, number, sector, year and risk class, and builds `geocode_address_short`.

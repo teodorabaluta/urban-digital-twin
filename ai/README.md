@@ -12,9 +12,15 @@ Python / FastAPI service that owns the earthquake-impact logic of Urban Digital 
 ```
 ai/
 ├── docker/Dockerfile
+├── scripts/           # OSM road data preparation
+├── tests/             # AI unit tests
 ├── main.py            # FastAPI app: request models and endpoints
 ├── impact.py          # earthquake impact logic + epicenter definitions (no I/O)
 ├── stats.py           # risk-class distribution logic
+├── traffic.py         # traffic API-facing orchestration
+├── traffic_model.py   # OSM network and baseline demand/speeds
+├── roadgraph.py       # snapping, graph connectivity and routing
+├── restrictions.py    # traffic restriction simulation
 └── requirements.txt
 ```
 
@@ -119,6 +125,12 @@ Quick check (local run):
 
 ```bash
 curl http://localhost:8000/health
+```
+
+Run the AI unit tests from the repository root:
+
+```bash
+python -m unittest discover ai -v
 ```
 
 ## Notes

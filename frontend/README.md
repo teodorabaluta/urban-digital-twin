@@ -16,6 +16,7 @@ frontend/
 │   ├── Dockerfile        # multi-stage: Vite build -> nginx
 │   └── nginx.conf        # SPA fallback to index.html
 ├── public/               # static files (favicon, icons)
+├── tests/                # Node.js tests for module URL routing
 └── src/
     ├── assets/           # background image (bundled by Vite)
     ├── main.jsx          # entrypoint
@@ -30,7 +31,7 @@ frontend/
 
 ## How it works
 
-1. `App.jsx` starts on the dashboard. Every module button currently opens the Risk Analysis view (the other modules are placeholders).
+1. `App.jsx` opens the module that matches the current URL. Module paths are defined in `routing.js`; dashboard links and browser back/forward navigation keep the URL in sync.
 2. On load it calls `GET {API_URL}/api/risk-buildings` (a non-list response is treated as empty) and `GET {API_URL}/api/epicenters`; the epicenter dropdown and map marker come from the latter (no hardcoded coordinates).
 3. Filtering by sector and address is done in the browser. The risk distribution (RsI/RsII/RsIII percentages) of the filtered buildings is computed by the AI service through `POST {API_URL}/api/risk-stats` (debounced 300 ms).
 4. "Simulate" sends `POST {API_URL}/api/simulations/earthquake` with `{ magnitude, epicenter }`. The returned buildings (with `impact_level`) replace the displayed ones and are recolored on the map; the epicenter and 50/100/150/200 km circles are drawn.
@@ -43,6 +44,8 @@ frontend/
 | `VITE_MAPTILER_KEY` | - | MapTiler key for the map style (build time) |
 
 ## Running
+
+Run the frontend unit tests from this directory with `npm test`.
 
 With Docker (from the repo root):
 

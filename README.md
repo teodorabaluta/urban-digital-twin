@@ -167,19 +167,24 @@ urban-digital-twin/
 │   │   ├── simulations.js    # POST /api/simulations/earthquake (DB read + call to AI service)
 │   │   └── analytics.js      # GET /api/epicenters, POST /api/risk-stats (proxy to AI service)
 │   ├── services/             # aiClient.js (AI HTTP client), buildingsRepository.js (DB queries)
-│   └── scripts/
-│       ├── importRiskBuildings.js
-│       └── geocodeRiskBuildings.js
+│   ├── scripts/
+│   │   ├── importRiskBuildings.js
+│   │   └── geocodeRiskBuildings.js
+│   └── tests/                 # backend utility tests
 ├── ai/
 │   ├── docker/Dockerfile
 │   ├── main.py               # FastAPI app (/health, /simulate/earthquake)
 │   ├── impact.py             # impact calculation logic + epicenter definitions
 │   ├── stats.py              # risk-class distribution
+│   ├── traffic.py, traffic_model.py, roadgraph.py, restrictions.py
+│   ├── scripts/                # OSM road data preparation
+│   ├── tests/                  # AI unit tests
 │   └── requirements.txt
 ├── frontend/
 │   ├── docker/
 │   │   ├── Dockerfile        # Vite build + nginx
 │   │   └── nginx.conf
+│   ├── tests/                # frontend routing tests
 │   └── src/
 │       ├── App.jsx           # global state, API calls
 │       └── components/       # Dashboard, RiskMap, RiskSidebar, BuildingDetailsPanel, ...
@@ -337,7 +342,7 @@ Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (
 - `GET /api/traffic/roads`: road segments (`id`, `name`, `highway`, `coords`...), cached.
 - `POST /api/traffic/section`: body `{ "a": { "lat", "lon" }, "b": { "lat", "lon" } }`. Snaps both points (within 150 m) and returns the connected same-street OSM polyline, partial endpoint fractions, length, speed metadata and legal directions. Invalid or disconnected selections return `422`.
 - `POST /api/traffic/state`: body `{ "hour": 8, "restrictions": [{ "id", "type": "closure|speed|area", "direction": "both|ab|ba", "a", "b", "max_speed" }] }`; area restrictions use `lat`, `lon`, `radius_m`. The legacy `closures` and `speedZones` arrays remain accepted. The response includes per-road speed/level/delta, modeled before/after summaries, hotspots, impact estimates, affected segment counts and restricted length.
-- Run focused AI graph tests with `python -m unittest discover ai -v`.
+- Tests are grouped under each service: `python -m unittest discover ai -v` from the repository root for AI tests, or `npm test` from `backend/` and `frontend/` for Node tests.
 
 ### AI service (`ai/`)
 

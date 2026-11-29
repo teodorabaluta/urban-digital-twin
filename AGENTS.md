@@ -26,9 +26,10 @@ cd frontend && npm install && npm run dev    # Vite on :5173
 cd ai && pip install -r requirements.txt && uvicorn main:app --port 8000  # AI service
 cd frontend && npm run lint && npm run build # frontend checks
 cd backend && npm test                    # backend utility tests
+cd frontend && npm test                   # frontend routing tests
 ```
 
-Run traffic unit tests with `python -m unittest discover ai`; validate frontend changes with `npm run format`, `npm run lint` and `npm run build`, then `docker compose build`.
+Tests live in each service's `tests/` directory (`ai/tests/`, `backend/tests/`, `frontend/tests/`). Run AI tests with `python -m unittest discover ai -v`, and Node tests with `npm test` from the corresponding service directory. Validate frontend changes with `npm run format`, `npm run lint` and `npm run build`, then `docker compose build`.
 
 ## Conventions
 
