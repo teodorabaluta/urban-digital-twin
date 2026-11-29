@@ -4,6 +4,7 @@ import LanguageSwitcher from './components/LanguageSwitcher'
 import RiskSidebar from './components/RiskSidebar'
 import RiskMap from './components/RiskMap'
 import { useLanguage } from './languages/LanguageContext'
+import { moduleFromPath, pathForModule } from './routing'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './App.css'
 
@@ -24,7 +25,9 @@ async function fetchJson(path, options) {
 
 function App() {
   const { lang, t } = useLanguage()
-  const [activeModule, setActiveModule] = useState('dashboard')
+  const [activeModule, setActiveModule] = useState(
+    () => moduleFromPath(window.location.pathname) ?? 'dashboard',
+  )
   const [riskBuildings, setRiskBuildings] = useState([])
   const [buildingsStatus, setBuildingsStatus] = useState('loading')
   const [simulationError, setSimulationError] = useState(null)
@@ -41,6 +44,35 @@ function App() {
     rsii: 0,
     rsiii: 0,
   })
+
+  const navigateToModule = (module) => {
+    const path = pathForModule(module)
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path)
+    }
+    setActiveModule(module)
+  }
+
+  useEffect(() => {
+    const syncModuleFromUrl = () => {
+      const module = moduleFromPath(window.location.pathname)
+      if (!module) {
+        window.history.replaceState({}, '', '/')
+        setActiveModule('dashboard')
+        return
+      }
+
+      const canonicalPath = pathForModule(module)
+      if (window.location.pathname !== canonicalPath) {
+        window.history.replaceState({}, '', canonicalPath)
+      }
+      setActiveModule(module)
+    }
+
+    syncModuleFromUrl()
+    window.addEventListener('popstate', syncModuleFromUrl)
+    return () => window.removeEventListener('popstate', syncModuleFromUrl)
+  }, [])
 
   useEffect(() => {
     fetchJson('/api/epicenters')
@@ -156,13 +188,33 @@ function App() {
   })()
 
   if (activeModule === 'dashboard') {
-    return <Dashboard setActiveModule={setActiveModule} />
+    return <Dashboard setActiveModule={navigateToModule} />
+  }
+
+  if (activeModule !== 'risk') {
+    return (
+      <div className="dashboard-page">
+        <LanguageSwitcher className="dashboard-language" />
+        <div className="dashboard-overlay">
+          <main className="module-placeholder">
+            <h1>{t(`dashboard.${activeModule}.title`)}</h1>
+            <p>{t(`dashboard.${activeModule}.text`)}</p>
+            <button
+              className="back-button"
+              onClick={() => navigateToModule('dashboard')}
+            >
+              {t('sidebar.back')}
+            </button>
+          </main>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="app-shell">
       <RiskSidebar
-        setActiveModule={setActiveModule}
+        setActiveModule={navigateToModule}
         riskBuildings={riskBuildings}
         filteredBuildings={filteredBuildings}
         selectedSector={selectedSector}

@@ -53,6 +53,29 @@ The frontend is a static app served by nginx; the browser calls the backend API 
 
 ## Flow diagrams
 
+### Frontend module routes
+
+Each module has a stable path so it can be bookmarked or opened directly. The hostname and port remain the frontend origin (for example `localhost:8080`); the path identifies the selected flow.
+
+| Module | Path |
+|--------|------|
+| Dashboard | `/` |
+| Risk Analysis | `/risk-analysis` |
+| Traffic Intelligence | `/traffic-intelligence` |
+| Environmental Monitoring | `/environmental-monitoring` |
+| Emergency Response | `/emergency-response` |
+
+```mermaid
+flowchart LR
+  B[Browser] -->|/| D[Dashboard]
+  B -->|/risk-analysis| R[Risk Analysis]
+  B -->|/traffic-intelligence| T[Traffic Intelligence]
+  B -->|/environmental-monitoring| E[Environmental Monitoring]
+  B -->|/emergency-response| ER[Emergency Response]
+```
+
+Navigation uses the browser history, so Back and Forward switch modules and direct links work through the nginx SPA fallback.
+
 ### Loading the map
 
 ```mermaid

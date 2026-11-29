@@ -9,6 +9,7 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - `backend/`: Node.js 22 + Express 5 + pg (CommonJS), port 5000. Reads from the DB and delegates impact calculation to `ai/`.
 - `ai/`: Python 3.12 + FastAPI, port 8000. Owns all analysis logic: earthquake impact (`impact.py`: Haversine distance, risk-class normalization, age/risk factors, impact levels, score, text assessment), risk-class statistics (`stats.py`) and the epicenter definitions (`GET /epicenters`). Backend and frontend must not reimplement or hardcode any of it.
 - `frontend/`: React 19 + Vite (ESM), react-map-gl/MapLibre, served by nginx in Docker (host 8080).
+- Frontend module URLs are defined in `frontend/src/routing.js`; preserve direct navigation and browser history when adding flows. nginx serves the SPA entry point for module paths.
 - `db/init.sql`: PostgreSQL schema. `data/RiscSeismic.csv`: data source.
 - `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
 
