@@ -3,6 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import LanguageProvider from './languages/LanguageProvider.jsx'
 import './index.css'
+import { applyUiScale } from './utils/uiScale'
+
+applyUiScale()
+window.addEventListener('resize', applyUiScale)
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -12,19 +12,47 @@ body {
 .app-shell {
   height: 100vh;
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: var(--sidebar-width, 340px) 1fr;
   background: #eef2f7;
   overflow: hidden;
 }
 .sidebar {
   background: linear-gradient(180deg, #0f172a 0%, #172554 100%);
   color: white;
+  height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sidebar-inner {
+  zoom: var(--ui-scale, 1);
   padding: 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.sidebar-handle {
+  position: fixed;
+  top: 0;
+  left: calc(var(--sidebar-width, 340px) - 4px);
+  width: 8px;
   height: 100vh;
-  overflow-y: auto;
+  cursor: col-resize;
+  z-index: 10;
+  touch-action: none;
+}
+
+.sidebar-handle:hover,
+.sidebar-handle.active,
+.sidebar-handle:focus-visible {
+  background: rgba(96, 165, 250, 0.7);
+  outline: none;
+}
+
+body.resizing-sidebar {
+  cursor: col-resize;
+  user-select: none;
 }
 
 .sidebar h1 {
@@ -117,6 +145,7 @@ body {
 }
 
 .map-header {
+  zoom: var(--ui-scale, 1);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -166,7 +195,16 @@ body {
   }
 
   .sidebar {
+    height: auto;
+  }
+
+  .sidebar-inner {
+    zoom: 1;
     padding-bottom: 12px;
+  }
+
+  .sidebar-handle {
+    display: none;
   }
 
   .map-container {
@@ -203,6 +241,7 @@ body {
 }
 
 .dashboard-content {
+  zoom: var(--ui-scale, 1);
   width: 100%;
   max-width: 980px;
   text-align: center;
@@ -339,7 +378,8 @@ body {
 }
 
 .details-panel {
-  height: 100vh;
+  zoom: var(--ui-scale, 1);
+  height: calc(100vh / var(--ui-scale, 1));
   width: auto;
   background: #0f172a;
   color: white;
@@ -657,4 +697,11 @@ body {
 
 .hotspot-item small {
   color: #cbd5e1;
+}
+
+.hotspot-marker {
+  width: 48px;
+  height: 48px;
+  font-size: 24px;
+  border-width: 3px;
 }

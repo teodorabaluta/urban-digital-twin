@@ -9,6 +9,7 @@ import {
 } from '../utils/traffic'
 import LanguageSwitcher from './LanguageSwitcher'
 import TrafficMap from './TrafficMap'
+import ResizableSidebar from './ResizableSidebar'
 
 const MAX_RESTRICTIONS = 20
 
@@ -122,7 +123,7 @@ function TrafficPage({ setActiveModule }) {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <ResizableSidebar>
         <div>
           <h1>{t('appName')}</h1>
           <p className="subtitle">{t('city')}</p>
@@ -355,7 +356,7 @@ function TrafficPage({ setActiveModule }) {
             ))}
           </section>
         )}
-      </aside>
+      </ResizableSidebar>
 
       <main className="map-section">
         <div className="map-header">

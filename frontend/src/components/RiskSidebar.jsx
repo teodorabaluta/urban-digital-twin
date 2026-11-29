@@ -1,4 +1,5 @@
 import { useLanguage } from '../languages/LanguageContext'
+import ResizableSidebar from './ResizableSidebar'
 
 const SECTORS = [1, 2, 3, 4, 5, 6]
 
@@ -29,7 +30,7 @@ function RiskSidebar({
   const getPercent = (value) => value ?? 0
 
   return (
-    <aside className="sidebar">
+    <ResizableSidebar>
       <div>
         <h1>{t('appName')}</h1>
         <p className="subtitle">{t('city')}</p>
@@ -243,7 +244,7 @@ function RiskSidebar({
         <h2>{t('sidebar.description')}</h2>
         <p>{t('sidebar.descriptionText')}</p>
       </section>
-    </aside>
+    </ResizableSidebar>
   )
 }
 
