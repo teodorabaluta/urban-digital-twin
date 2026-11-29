@@ -7,6 +7,49 @@ EPICENTERS = {
     "bucharest": {"name": "Bucharest", "latitude": 44.4268, "longitude": 26.1025},
 }
 
+TEXTS = {
+    "en": {
+        "title": "AI assessment for an M{magnitude:g} earthquake",
+        "unknown_sector": "Unknown",
+        "text": (
+            "The simulation indicates a {level} impact level for Bucharest, in the scenario "
+            "of an earthquake with its epicenter in {epicenter}. "
+            "{critical} buildings with critical impact and {high} "
+            "buildings with high impact were identified. A significant share of the critical "
+            "buildings are old constructions, built before 1940, which increases urban vulnerability."
+        ),
+        "recommendations": [
+            "Prioritize buildings with critical impact for rapid technical inspections.",
+            "Focus interventions on the sectors with the most critical buildings.",
+            "Correlate the results with evacuation routes and emergency crew access.",
+            "Update the database with structure, height regime and conservation state information.",
+        ],
+        "levels": {"high": "high", "medium": "medium", "low": "low"},
+        "epicenters": {"vrancea": "Vrancea", "bucharest": "Bucharest"},
+    },
+    "ro": {
+        "title": "Evaluare AI pentru un cutremur de magnitudine {magnitude:g}",
+        "unknown_sector": "Necunoscut",
+        "text": (
+            "Simularea indică un nivel de impact {level} pentru București, în scenariul "
+            "unui cutremur cu epicentrul în {epicenter}. "
+            "Au fost identificate {critical} clădiri cu impact critic și {high} "
+            "clădiri cu impact ridicat. O pondere semnificativă a clădirilor critice sunt "
+            "construcții vechi, construite înainte de 1940, ceea ce crește vulnerabilitatea urbană."
+        ),
+        "recommendations": [
+            "Prioritizează clădirile cu impact critic pentru inspecții tehnice rapide.",
+            "Concentrează intervențiile pe sectoarele cu cele mai multe clădiri critice.",
+            "Corelează rezultatele cu rutele de evacuare și accesul echipelor de urgență.",
+            "Actualizează baza de date cu informații despre structură, regim de înălțime și starea de conservare.",
+        ],
+        "levels": {"high": "ridicat", "medium": "mediu", "low": "scăzut"},
+        "epicenters": {"vrancea": "Vrancea", "bucharest": "București"},
+    },
+}
+
+DEFAULT_LANG = "en"
+
 EARTH_RADIUS_KM = 6371
 
 
@@ -109,12 +152,15 @@ def get_impact_weight(impact_level: str) -> float:
     )
 
 
-def generate_risk_assessment(summary: dict, buildings: list[dict]) -> dict:
+def generate_risk_assessment(
+    summary: dict, buildings: list[dict], lang: str = DEFAULT_LANG
+) -> dict:
+    texts = TEXTS.get(lang) or TEXTS[DEFAULT_LANG]
     critical = [b for b in buildings if b["impact_level"] == "critical"]
 
     sector_counts: dict[str, int] = {}
     for building in critical:
-        sector = building.get("sector") or "Unknown"
+        sector = building.get("sector") or texts["unknown_sector"]
         sector_counts[sector] = sector_counts.get(sector, 0) + 1
 
     most_affected_sectors = sorted(
@@ -136,27 +182,28 @@ def generate_risk_assessment(summary: dict, buildings: list[dict]) -> dict:
         level = "low"
 
     return {
-        "title": f"AI assessment for an M{summary['magnitude']:g} earthquake",
+        "title": texts["title"].format(magnitude=summary["magnitude"]),
         "riskLevel": level,
-        "text": (
-            f"The simulation indicates a {level} impact level for Bucharest, in the scenario "
-            f"of an earthquake with its epicenter in {summary['epicenter']}. "
-            f"{summary['critical']} buildings with critical impact and {summary['high']} "
-            "buildings with high impact were identified. A significant share of the critical "
-            "buildings are old constructions, built before 1940, which increases urban vulnerability."
+        "text": texts["text"].format(
+            level=texts["levels"][level],
+            epicenter=texts["epicenters"].get(
+                summary["epicenterKey"], summary["epicenter"]
+            ),
+            critical=summary["critical"],
+            high=summary["high"],
         ),
         "mostAffectedSectors": [list(item) for item in most_affected_sectors],
-        "recommendations": [
-            "Prioritize buildings with critical impact for rapid technical inspections.",
-            "Focus interventions on the sectors with the most critical buildings.",
-            "Correlate the results with evacuation routes and emergency crew access.",
-            "Update the database with structure, height regime and conservation state information.",
-        ],
+        "recommendations": texts["recommendations"],
         "oldCriticalBuildings": len(old_critical),
     }
 
 
-def simulate_earthquake(magnitude: float, epicenter_key: str, buildings: list[dict]) -> dict:
+def simulate_earthquake(
+    magnitude: float,
+    epicenter_key: str,
+    buildings: list[dict],
+    lang: str = DEFAULT_LANG,
+) -> dict:
     epicenter = EPICENTERS.get(epicenter_key) or EPICENTERS["vrancea"]
 
     results = []
@@ -200,6 +247,6 @@ def simulate_earthquake(magnitude: float, epicenter_key: str, buildings: list[di
 
     return {
         "summary": summary,
-        "assessment": generate_risk_assessment(summary, results),
+        "assessment": generate_risk_assessment(summary, results, lang),
         "buildings": results,
     }

@@ -196,7 +196,7 @@ docker compose down                # stop services
 docker compose down -v             # stop and delete database data
 ```
 
-**Makefile** (requires `make`): `make up` rebuilds `ai`, `backend` and `frontend` from scratch (stops them, removes their images with `docker rmi -f`, rebuilds, starts). The database is never recreated: it is started (and waited for) if it is not running, its volume is kept, `db/init.sql` is re-applied idempotently (creates the table if missing), and the CSV is imported only if `risk_buildings` is empty. Geocoding is not automatic (slow, needs a key): run `make geocode`. Other targets: `make stop`, `make logs`, `make ps`, `make import`.
+**Makefile** (requires `make`): `make up` rebuilds `ai`, `backend` and `frontend` from scratch (stops them, removes their images with `docker rmi -f`, rebuilds, starts). The database is never recreated: it is started (and waited for) if it is not running, its volume is kept, `db/init.sql` is re-applied idempotently (creates the table if missing), and the CSV is imported only if `risk_buildings` is empty. Rows without coordinates are then geocoded (needs `MAPTILER_API_KEY` in `.env`; skipped if unset; the first run takes several minutes, later runs only handle pending rows). Other targets: `make stop`, `make logs`, `make ps`, `make import`.
 
 On first start, `db/init.sql` creates the (empty) `risk_buildings` table. See [Loading data and geocoding](#loading-data-and-geocoding).
 
@@ -267,6 +267,7 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 | `MAPTILER_ORIGIN` | backend (geocoding script) | `http://localhost:8080` | `Origin` header sent when geocoding, for keys restricted by origin |
 | `VITE_API_URL` | frontend (build time) | `http://localhost:5000` | API URL, baked into the bundle at build time |
 | `VITE_MAPTILER_KEY` | frontend (build time) | - | Map style key; in Compose it is taken from `MAPTILER_API_KEY` |
+| `DEFAULT_LANGUAGE` / `VITE_DEFAULT_LANGUAGE` | frontend (build time) | `en` | Initial UI language (`en` or `ro`). Users can switch with the top-right button; the choice is remembered in the browser |
 
 `.env` files are git-ignored. The database is not published on the host and the AI service is internal, so the default `postgres` password is only reachable inside the Compose network; set `DB_PASSWORD` in `.env` before the **first** start for anything beyond local development.
 
@@ -304,7 +305,7 @@ Response: a summary (building counts per impact level), a text assessment and th
 - `GET /health`: `{ "status": "ok" }`.
 - `GET /epicenters`: list of epicenters (`key`, `name`, `latitude`, `longitude`); the single source of truth, also exposed by the backend as `GET /api/epicenters`.
 - `POST /stats/risk-classes`: body `{ "risk_classes": [...] }`; returns counts and RsI/RsII/RsIII percentages (backend: `POST /api/risk-stats`).
-- `POST /simulate/earthquake`: body `{ "magnitude": 7.4, "epicenter": "vrancea", "buildings": [...] }` (each building needs `latitude`, `longitude`; `risk_class`, `year_built` and any other fields are optional and passed through). Returns the same `{ summary, assessment, buildings }` payload described above. Invalid magnitude (outside 1-15) returns `422`.
+- `POST /simulate/earthquake`: body `{ "magnitude": 7.4, "epicenter": "vrancea", "lang": "ro", "buildings": [...] }` (each building needs `latitude`, `longitude`; `risk_class`, `year_built` and any other fields are optional and passed through). Returns the same `{ summary, assessment, buildings }` payload described above. Invalid magnitude (outside 1-15) returns `422`.
 - If the AI service is unreachable, the backend responds with `502 { "error": "AI service unavailable" }`.
 
 ## Data model

@@ -22,6 +22,7 @@ class Building(BaseModel):
 class EarthquakeRequest(BaseModel):
     magnitude: float = Field(default=7.0, ge=1, le=15)
     epicenter: str = "vrancea"
+    lang: str = "en"
     buildings: list[Building]
 
 
@@ -50,4 +51,5 @@ def earthquake(request: EarthquakeRequest):
         request.magnitude,
         request.epicenter,
         [building.model_dump() for building in request.buildings],
+        request.lang,
     )

@@ -33,7 +33,7 @@ services:
     volumes:
       - ./data:/data:ro
     ports:
-      - "5000:5000"
+      - "${BACKEND_PORT:-5000}:5000"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
@@ -66,8 +66,9 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5000}
         VITE_MAPTILER_KEY: ${MAPTILER_API_KEY:-}
+        VITE_DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE:-en}
     ports:
-      - "8080:80"
+      - "${FRONTEND_PORT:-8080}:80"
     depends_on:
       backend:
         condition: service_healthy

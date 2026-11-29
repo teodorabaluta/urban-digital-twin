@@ -1,9 +1,13 @@
+import { useLanguage } from '../languages/LanguageContext'
+
 function BuildingDetailsPanel({ selectedBuilding, onClose }) {
+  const { t } = useLanguage()
+
   if (!selectedBuilding) {
     return (
       <aside className="details-panel empty">
-        <h2>Urban inspector</h2>
-        <p>Select a building on the map to see its details.</p>
+        <h2>{t('details.inspector')}</h2>
+        <p>{t('details.selectHint')}</p>
       </aside>
     )
   }
@@ -20,25 +24,22 @@ function BuildingDetailsPanel({ selectedBuilding, onClose }) {
       <p className="details-subtitle">{selectedBuilding.sector}</p>
 
       <div className="details-card danger">
-        <span>Seismic risk class</span>
-        <strong>{selectedBuilding.risk_class || 'Unknown'}</strong>
+        <span>{t('details.riskClass')}</span>
+        <strong>{selectedBuilding.risk_class || t('details.unknown')}</strong>
       </div>
 
       <div className="details-grid">
         <div>
-          <span>Year built</span>
-          <strong>{selectedBuilding.year_built || 'N/A'}</strong>
+          <span>{t('details.yearBuilt')}</span>
+          <strong>{selectedBuilding.year_built || t('details.na')}</strong>
         </div>
         <div>
-          <span>Building ID</span>
+          <span>{t('details.buildingId')}</span>
           <strong>{selectedBuilding.id}</strong>
         </div>
       </div>
 
-      <div className="details-note">
-        This building is part of the AMCCRS dataset and is shown using the
-        coordinates obtained through geocoding.
-      </div>
+      <div className="details-note">{t('details.note')}</div>
     </aside>
   )
 }

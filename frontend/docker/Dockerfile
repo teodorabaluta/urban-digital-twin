@@ -11,7 +11,9 @@ COPY src ./src
 # Baked in at build time (the browser calls the API directly)
 ARG VITE_API_URL=http://localhost:5000
 ARG VITE_MAPTILER_KEY
+ARG VITE_DEFAULT_LANGUAGE=en
 ENV VITE_API_URL=$VITE_API_URL \
+    VITE_DEFAULT_LANGUAGE=$VITE_DEFAULT_LANGUAGE \
     VITE_MAPTILER_KEY=$VITE_MAPTILER_KEY
 RUN npm run build
 

@@ -6,6 +6,7 @@ import Map, {
   Layer,
   Popup,
 } from 'react-map-gl/maplibre'
+import { useLanguage } from '../languages/LanguageContext'
 
 const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY
 
@@ -50,6 +51,7 @@ function RiskMap({
   setSelectedBuilding,
   epicenter,
 }) {
+  const { t } = useLanguage()
   const mapRef = useRef(null)
 
   const handleMapLoad = () => {
@@ -296,13 +298,19 @@ function RiskMap({
 
               <div className="popup-grid">
                 <div>
-                  <span>An</span>
-                  <strong>{selectedBuilding.year_built || 'unknown'}</strong>
+                  <span>{t('map.year')}</span>
+                  <strong>
+                    {selectedBuilding.year_built || t('map.unknownYear')}
+                  </strong>
                 </div>
 
                 <div>
-                  <span>Impact</span>
-                  <strong>{selectedBuilding.impact_level || 'n/a'}</strong>
+                  <span>{t('map.impact')}</span>
+                  <strong>
+                    {selectedBuilding.impact_level
+                      ? t(`impact.${selectedBuilding.impact_level}`)
+                      : t('map.notAvailable')}
+                  </strong>
                 </div>
               </div>
 

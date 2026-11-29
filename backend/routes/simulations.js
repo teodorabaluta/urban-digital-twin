@@ -6,6 +6,7 @@ const { findGeocodedBuildings } = require('../services/buildingsRepository')
 router.post('/earthquake', async (req, res) => {
   const magnitude = Number(req.body.magnitude || 7.0)
   const epicenter = req.body.epicenter || 'vrancea'
+  const lang = req.body.lang === 'ro' ? 'ro' : 'en'
 
   if (Number.isNaN(magnitude) || magnitude < 1 || magnitude > 15) {
     return res.status(400).json({
@@ -22,7 +23,7 @@ router.post('/earthquake', async (req, res) => {
   }
 
   try {
-    res.json(await postAi('/simulate/earthquake', { magnitude, epicenter, buildings }))
+    res.json(await postAi('/simulate/earthquake', { magnitude, epicenter, lang, buildings }))
   } catch (error) {
     console.error('AI service error:', error)
     res.status(502).json({ error: 'AI service unavailable' })

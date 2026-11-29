@@ -1,3 +1,7 @@
+import { useLanguage } from '../languages/LanguageContext'
+
+const SECTORS = [1, 2, 3, 4, 5, 6]
+
 function RiskSidebar({
   setActiveModule,
   riskBuildings,
@@ -21,54 +25,56 @@ function RiskSidebar({
   epicenters,
   riskDistribution,
 }) {
+  const { t } = useLanguage()
   const getPercent = (value) => value ?? 0
 
   return (
     <aside className="sidebar">
       <div>
-        <h1>Urban Digital Twin</h1>
-        <p className="subtitle">Bucharest</p>
+        <h1>{t('appName')}</h1>
+        <p className="subtitle">{t('city')}</p>
 
         <button
           className="back-button"
           onClick={() => setActiveModule('dashboard')}
         >
-          ← Back to menu
+          {t('sidebar.back')}
         </button>
       </div>
 
       <section className="panel">
-        <h2>Risk Analysis</h2>
+        <h2>{t('dashboard.risk.title')}</h2>
 
-        <label className="filter-label">Search address</label>
+        <label className="filter-label">{t('sidebar.searchAddress')}</label>
         <input
           className="filter-input"
           type="text"
-          placeholder="Ex: Academiei"
+          placeholder={t('sidebar.searchPlaceholder')}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
 
-        <label className="filter-label">Sector</label>
+        <label className="filter-label">{t('sidebar.sector')}</label>
         <select
           className="filter-input"
           value={selectedSector}
           onChange={(e) => setSelectedSector(e.target.value)}
         >
-          <option value="all">All sectors</option>
-          <option value="Sector 1">Sector 1</option>
-          <option value="Sector 2">Sector 2</option>
-          <option value="Sector 3">Sector 3</option>
-          <option value="Sector 4">Sector 4</option>
-          <option value="Sector 5">Sector 5</option>
-          <option value="Sector 6">Sector 6</option>
+          <option value="all">{t('sidebar.allSectors')}</option>
+          {SECTORS.map((n) => (
+            <option key={n} value={`Sector ${n}`}>
+              {t('sidebar.sector')} {n}
+            </option>
+          ))}
         </select>
       </section>
 
       <section className="panel">
-        <h2>Earthquake simulation</h2>
+        <h2>{t('sidebar.simulationTitle')}</h2>
 
-        <label className="filter-label">Magnitude: {earthquakeMagnitude}</label>
+        <label className="filter-label">
+          {t('sidebar.magnitude', { value: earthquakeMagnitude })}
+        </label>
 
         <input
           type="range"
@@ -79,7 +85,7 @@ function RiskSidebar({
           onChange={(e) => setEarthquakeMagnitude(Number(e.target.value))}
           className="simulation-slider"
         />
-        <label className="filter-label">Epicenter</label>
+        <label className="filter-label">{t('sidebar.epicenter')}</label>
 
         <select
           className="filter-input"
@@ -88,7 +94,9 @@ function RiskSidebar({
         >
           {epicenters.map((item) => (
             <option key={item.key} value={item.key}>
-              {item.name}
+              {t(`epicenters.${item.key}`) === `epicenters.${item.key}`
+                ? item.name
+                : t(`epicenters.${item.key}`)}
             </option>
           ))}
         </select>
@@ -97,7 +105,7 @@ function RiskSidebar({
           onClick={runEarthquakeSimulation}
           disabled={isSimulating}
         >
-          {isSimulating ? 'Running...' : 'Run simulation'}
+          {isSimulating ? t('sidebar.running') : t('sidebar.run')}
         </button>
 
         {simulationResult && (
@@ -105,37 +113,37 @@ function RiskSidebar({
             className="reset-button"
             onClick={() => setSimulationResult(null)}
           >
-            Reset simulation
+            {t('sidebar.reset')}
           </button>
         )}
       </section>
 
       {simulationResult && (
         <section className="panel">
-          <h2>Simulation result</h2>
+          <h2>{t('sidebar.resultTitle')}</h2>
 
           <div className="stat-card">
-            <span>Impact score</span>
+            <span>{t('sidebar.impactScore')}</span>
             <strong>{simulationResult.summary.impactScore}/100</strong>
           </div>
 
           <div className="risk-row">
-            <span>Critical</span>
+            <span>{t('sidebar.critical')}</span>
             <strong>{simulationResult.summary.critical}</strong>
           </div>
 
           <div className="risk-row">
-            <span>High impact</span>
+            <span>{t('sidebar.high')}</span>
             <strong>{simulationResult.summary.high}</strong>
           </div>
 
           <div className="risk-row">
-            <span>Moderate impact</span>
+            <span>{t('sidebar.moderate')}</span>
             <strong>{simulationResult.summary.moderate}</strong>
           </div>
 
           <div className="risk-row">
-            <span>Low impact</span>
+            <span>{t('sidebar.low')}</span>
             <strong>{simulationResult.summary.low}</strong>
           </div>
         </section>
@@ -143,16 +151,18 @@ function RiskSidebar({
 
       {simulationResult?.assessment && (
         <div className="ai-assessment">
-          <h3>AI assessment</h3>
+          <h3>{t('sidebar.aiAssessment')}</h3>
 
           <div className="risk-row">
-            <span>Risk level</span>
-            <strong>{simulationResult.assessment.riskLevel}</strong>
+            <span>{t('sidebar.riskLevel')}</span>
+            <strong>
+              {t(`level.${simulationResult.assessment.riskLevel}`)}
+            </strong>
           </div>
 
           <p>{simulationResult.assessment.text}</p>
 
-          <h4>Affected sectors</h4>
+          <h4>{t('sidebar.affectedSectors')}</h4>
 
           {simulationResult.assessment.mostAffectedSectors.map(
             ([sector, count]) => (
@@ -163,7 +173,7 @@ function RiskSidebar({
             ),
           )}
 
-          <h4>Recommendations</h4>
+          <h4>{t('sidebar.recommendations')}</h4>
 
           <ul>
             {simulationResult.assessment.recommendations.map((rec) => (
@@ -174,33 +184,35 @@ function RiskSidebar({
       )}
 
       <section className="panel">
-        <h2>Indicators</h2>
+        <h2>{t('sidebar.indicators')}</h2>
 
         <div className="stats-grid">
           <div className="stat-card">
-            <span>Buildings shown</span>
+            <span>{t('sidebar.buildingsShown')}</span>
             <strong>{filteredBuildings.length}</strong>
           </div>
 
           <div className="stat-card">
-            <span>Total loaded</span>
+            <span>{t('sidebar.totalLoaded')}</span>
             <strong>{riskBuildings.length}</strong>
           </div>
 
           <div className="stat-card">
-            <span>Sector</span>
-            <strong>{selectedSector === 'all' ? 'All' : selectedSector}</strong>
+            <span>{t('sidebar.sector')}</span>
+            <strong>
+              {selectedSector === 'all' ? t('sidebar.all') : selectedSector}
+            </strong>
           </div>
 
           <div className="stat-card">
-            <span>Active module</span>
-            <strong>Risk</strong>
+            <span>{t('sidebar.activeModule')}</span>
+            <strong>{t('sidebar.moduleRisk')}</strong>
           </div>
         </div>
       </section>
 
       <section className="panel">
-        <h2>Risk distribution</h2>
+        <h2>{t('sidebar.riskDistribution')}</h2>
 
         <div className="risk-row">
           <span>RsI</span>
@@ -228,11 +240,8 @@ function RiskSidebar({
       </section>
 
       <section className="panel">
-        <h2>Description</h2>
-        <p>
-          Analysis module for identifying and exploring seismically vulnerable
-          buildings across the city.
-        </p>
+        <h2>{t('sidebar.description')}</h2>
+        <p>{t('sidebar.descriptionText')}</p>
       </section>
     </aside>
   )

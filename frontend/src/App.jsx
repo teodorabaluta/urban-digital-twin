@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import Dashboard from './components/Dashboard'
+import LanguageSwitcher from './components/LanguageSwitcher'
 import RiskSidebar from './components/RiskSidebar'
 import RiskMap from './components/RiskMap'
+import { useLanguage } from './languages/LanguageContext'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './App.css'
 
@@ -12,13 +14,16 @@ async function fetchJson(path, options) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    throw new Error(data?.error || `Request failed (${response.status})`)
+    throw Object.assign(new Error(data?.error || ''), {
+      status: response.status,
+    })
   }
 
   return data
 }
 
 function App() {
+  const { lang, t } = useLanguage()
   const [activeModule, setActiveModule] = useState('dashboard')
   const [riskBuildings, setRiskBuildings] = useState([])
   const [buildingsStatus, setBuildingsStatus] = useState('loading')
@@ -116,13 +121,16 @@ function App() {
         body: JSON.stringify({
           magnitude: earthquakeMagnitude,
           epicenter,
+          lang,
         }),
       })
 
       setSimulationResult(data)
     } catch (error) {
       console.error('Simulation error:', error)
-      setSimulationError(error.message)
+      setSimulationError(
+        error.message || t('app.requestFailed', { status: error.status }),
+      )
     } finally {
       setIsSimulating(false)
     }
@@ -130,22 +138,19 @@ function App() {
 
   const statusMessage = (() => {
     if (simulationError) {
-      return { type: 'error', text: `Simulation failed: ${simulationError}` }
-    }
-    if (buildingsStatus === 'loading') {
-      return { type: 'info', text: 'Loading buildings...' }
-    }
-    if (buildingsStatus === 'error') {
       return {
         type: 'error',
-        text: 'Could not load buildings. Check that the backend is running.',
+        text: t('app.simulationFailed', { error: simulationError }),
       }
     }
+    if (buildingsStatus === 'loading') {
+      return { type: 'info', text: t('app.loadingBuildings') }
+    }
+    if (buildingsStatus === 'error') {
+      return { type: 'error', text: t('app.loadError') }
+    }
     if (riskBuildings.length === 0) {
-      return {
-        type: 'info',
-        text: 'No geocoded buildings found. Run the import and geocoding (see README).',
-      }
+      return { type: 'info', text: t('app.noBuildings') }
     }
     return null
   })()
@@ -183,9 +188,10 @@ function App() {
       <main className="map-section">
         <div className="map-header">
           <div>
-            <h2>Risk Analysis</h2>
-            <p>Spatial analysis of seismic-risk buildings in Bucharest</p>
+            <h2>{t('app.riskTitle')}</h2>
+            <p>{t('app.riskSubtitle')}</p>
           </div>
+          <LanguageSwitcher />
         </div>
 
         {statusMessage && (

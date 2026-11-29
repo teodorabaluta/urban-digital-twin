@@ -37,7 +37,7 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 - Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`). Never commit `.env` files, keys or passwords.
 - SQL queries use parameters (`$1`, ...) for any user-supplied value.
 - Keep changes small and targeted; do not reformat untouched files.
-- All user-facing text (UI, AI assessment, errors) is in English. Do not mix languages.
+- The UI supports English and Romanian. All UI strings live in rontend/src/languages/translations.js (add every key to both languages, use `t('key')`, never hardcode text in components). The AI assessment text is translated in i/impact.py (TEXTS) using the lang sent by the frontend. Default language: `DEFAULT_LANGUAGE` (build time).
 - Frontend code is formatted with Prettier (`.prettierrc`): run `npm run format` and `npm run lint` in `frontend/` before finishing.
 - If you change the API, schema or startup steps, update `README.md` (including the Mermaid diagrams).
 
@@ -45,8 +45,8 @@ There are no automated tests; validate with `npm run lint`, `npm run build` and 
 
 - Branches: `main` (stable) -> `develop` -> `feature/*`. Work on `feature/*`.
 - After every change, run `git add` on the touched files (owner's request). Do not commit or push unless asked.
-- Commit messages: English, start with a lowercase letter, short (max 10 words). Always end with the trailer:
-  `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`
+- Commit messages: English, start with a lowercase letter, short (max 10 words). No `Co-authored-by` trailers: commits must show only the repo owner as author.
+- Repo-local git identity: `diana389 <sg22dia@gmail.com>` (set with `git config --local`).
 - The remote belongs to `teodorabaluta`; pushing may return 403 without collaborator access.
 
 ## Known pitfalls
