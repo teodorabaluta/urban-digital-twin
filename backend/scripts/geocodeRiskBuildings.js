@@ -30,6 +30,12 @@ async function geocodeAddress(address) {
 }
 
 async function main() {
+  if (!MAPTILER_API_KEY) {
+    console.warn('MAPTILER_API_KEY is not set, skipping geocoding.')
+    await pool.end()
+    return
+  }
+
   const client = await pool.connect()
 
   try {

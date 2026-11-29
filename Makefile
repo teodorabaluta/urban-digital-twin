@@ -15,6 +15,7 @@ up:
 	-for app in $(APPS); do docker rmi -f $$(docker images -q $(PROJECT)-$$app) 2>/dev/null; done
 	docker compose up -d --build --wait $(APPS)
 	docker compose exec -T backend npm run import
+	docker compose exec -T backend npm run geocode
 	docker compose ps
 
 stop:
