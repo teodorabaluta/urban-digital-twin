@@ -4,7 +4,7 @@ import unicodedata
 
 EPICENTERS = {
     "vrancea": {"name": "Vrancea", "latitude": 45.7, "longitude": 26.6},
-    "bucharest": {"name": "București", "latitude": 44.4268, "longitude": 26.1025},
+    "bucharest": {"name": "Bucharest", "latitude": 44.4268, "longitude": 26.1025},
 }
 
 EARTH_RADIUS_KM = 6371
@@ -114,7 +114,7 @@ def generate_risk_assessment(summary: dict, buildings: list[dict]) -> dict:
 
     sector_counts: dict[str, int] = {}
     for building in critical:
-        sector = building.get("sector") or "Necunoscut"
+        sector = building.get("sector") or "Unknown"
         sector_counts[sector] = sector_counts.get(sector, 0) + 1
 
     most_affected_sectors = sorted(
@@ -129,28 +129,28 @@ def generate_risk_assessment(summary: dict, buildings: list[dict]) -> dict:
 
     score = summary["impactScore"]
     if score >= 75:
-        level = "ridicat"
+        level = "high"
     elif score >= 45:
-        level = "mediu"
+        level = "medium"
     else:
-        level = "redus"
+        level = "low"
 
     return {
-        "title": f"Evaluare AI pentru cutremur M{summary['magnitude']:g}",
+        "title": f"AI assessment for an M{summary['magnitude']:g} earthquake",
         "riskLevel": level,
         "text": (
-            f"Simularea indică un nivel de impact {level} pentru București, în scenariul "
-            f"unui cutremur cu epicentrul în {summary['epicenter']}. Au fost identificate "
-            f"{summary['critical']} clădiri cu impact critic și {summary['high']} clădiri "
-            "cu afectare ridicată. O parte importantă dintre clădirile critice sunt "
-            "construcții vechi, realizate înainte de 1940, ceea ce crește vulnerabilitatea urbană."
+            f"The simulation indicates a {level} impact level for Bucharest, in the scenario "
+            f"of an earthquake with its epicenter in {summary['epicenter']}. "
+            f"{summary['critical']} buildings with critical impact and {summary['high']} "
+            "buildings with high impact were identified. A significant share of the critical "
+            "buildings are old constructions, built before 1940, which increases urban vulnerability."
         ),
         "mostAffectedSectors": [list(item) for item in most_affected_sectors],
         "recommendations": [
-            "Prioritizarea clădirilor cu impact critic pentru inspecții tehnice rapide.",
-            "Concentrarea intervențiilor în sectoarele cu cele mai multe clădiri critice.",
-            "Corelarea rezultatelor cu rutele de evacuare și accesul echipajelor de urgență.",
-            "Actualizarea bazei de date cu informații despre structură, regim de înălțime și stare de conservare.",
+            "Prioritize buildings with critical impact for rapid technical inspections.",
+            "Focus interventions on the sectors with the most critical buildings.",
+            "Correlate the results with evacuation routes and emergency crew access.",
+            "Update the database with structure, height regime and conservation state information.",
         ],
         "oldCriticalBuildings": len(old_critical),
     }

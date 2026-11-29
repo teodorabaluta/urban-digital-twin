@@ -20,27 +20,27 @@ function RiskSidebar({
   setEpicenter,
   epicenters,
   riskDistribution,
-})  {
+}) {
   const getPercent = (value) => value ?? 0
 
   return (
     <aside className="sidebar">
       <div>
         <h1>Urban Digital Twin</h1>
-        <p className="subtitle">București</p>
+        <p className="subtitle">Bucharest</p>
 
         <button
           className="back-button"
           onClick={() => setActiveModule('dashboard')}
         >
-          ← Înapoi la meniu
+          ← Back to menu
         </button>
       </div>
 
       <section className="panel">
         <h2>Risk Analysis</h2>
 
-        <label className="filter-label">Caută adresă</label>
+        <label className="filter-label">Search address</label>
         <input
           className="filter-input"
           type="text"
@@ -55,7 +55,7 @@ function RiskSidebar({
           value={selectedSector}
           onChange={(e) => setSelectedSector(e.target.value)}
         >
-          <option value="all">Toate sectoarele</option>
+          <option value="all">All sectors</option>
           <option value="Sector 1">Sector 1</option>
           <option value="Sector 2">Sector 2</option>
           <option value="Sector 3">Sector 3</option>
@@ -66,11 +66,9 @@ function RiskSidebar({
       </section>
 
       <section className="panel">
-        <h2>Simulare cutremur</h2>
+        <h2>Earthquake simulation</h2>
 
-        <label className="filter-label">
-          Magnitudine: {earthquakeMagnitude}
-        </label>
+        <label className="filter-label">Magnitude: {earthquakeMagnitude}</label>
 
         <input
           type="range"
@@ -81,25 +79,25 @@ function RiskSidebar({
           onChange={(e) => setEarthquakeMagnitude(Number(e.target.value))}
           className="simulation-slider"
         />
-<label className="filter-label">Epicentru</label>
+        <label className="filter-label">Epicenter</label>
 
-<select
-  className="filter-input"
-  value={epicenter}
-  onChange={(e) => setEpicenter(e.target.value)}
->
-  {epicenters.map((item) => (
-    <option key={item.key} value={item.key}>
-      {item.name}
-    </option>
-  ))}
-</select>
+        <select
+          className="filter-input"
+          value={epicenter}
+          onChange={(e) => setEpicenter(e.target.value)}
+        >
+          {epicenters.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.name}
+            </option>
+          ))}
+        </select>
         <button
           className="simulation-button"
           onClick={runEarthquakeSimulation}
           disabled={isSimulating}
         >
-          {isSimulating ? 'Se rulează...' : 'Rulează simulare'}
+          {isSimulating ? 'Running...' : 'Run simulation'}
         </button>
 
         {simulationResult && (
@@ -107,14 +105,14 @@ function RiskSidebar({
             className="reset-button"
             onClick={() => setSimulationResult(null)}
           >
-            Resetează simularea
+            Reset simulation
           </button>
         )}
       </section>
 
       {simulationResult && (
         <section className="panel">
-          <h2>Rezultat simulare</h2>
+          <h2>Simulation result</h2>
 
           <div className="stat-card">
             <span>Impact score</span>
@@ -122,87 +120,87 @@ function RiskSidebar({
           </div>
 
           <div className="risk-row">
-            <span>Critice</span>
+            <span>Critical</span>
             <strong>{simulationResult.summary.critical}</strong>
           </div>
 
           <div className="risk-row">
-            <span>Afectare ridicată</span>
+            <span>High impact</span>
             <strong>{simulationResult.summary.high}</strong>
           </div>
 
           <div className="risk-row">
-            <span>Afectare moderată</span>
+            <span>Moderate impact</span>
             <strong>{simulationResult.summary.moderate}</strong>
           </div>
 
           <div className="risk-row">
-            <span>Afectare redusă</span>
+            <span>Low impact</span>
             <strong>{simulationResult.summary.low}</strong>
           </div>
         </section>
       )}
 
-{simulationResult?.assessment && (
-  <div className="ai-assessment">
-    <h3>Evaluare AI</h3>
+      {simulationResult?.assessment && (
+        <div className="ai-assessment">
+          <h3>AI assessment</h3>
 
-    <div className="risk-row">
-      <span>Nivel risc</span>
-      <strong>{simulationResult.assessment.riskLevel}</strong>
-    </div>
+          <div className="risk-row">
+            <span>Risk level</span>
+            <strong>{simulationResult.assessment.riskLevel}</strong>
+          </div>
 
-    <p>{simulationResult.assessment.text}</p>
+          <p>{simulationResult.assessment.text}</p>
 
-    <h4>Sectoare afectate</h4>
+          <h4>Affected sectors</h4>
 
-    {simulationResult.assessment.mostAffectedSectors.map(
-      ([sector, count]) => (
-        <div className="risk-row" key={sector}>
-          <span>{sector}</span>
-          <strong>{count}</strong>
+          {simulationResult.assessment.mostAffectedSectors.map(
+            ([sector, count]) => (
+              <div className="risk-row" key={sector}>
+                <span>{sector}</span>
+                <strong>{count}</strong>
+              </div>
+            ),
+          )}
+
+          <h4>Recommendations</h4>
+
+          <ul>
+            {simulationResult.assessment.recommendations.map((rec) => (
+              <li key={rec}>{rec}</li>
+            ))}
+          </ul>
         </div>
-      )
-    )}
-
-    <h4>Recomandări</h4>
-
-    <ul>
-      {simulationResult.assessment.recommendations.map((rec) => (
-        <li key={rec}>{rec}</li>
-      ))}
-    </ul>
-  </div>
-)}
+      )}
 
       <section className="panel">
-        <h2>Indicatori</h2>
+        <h2>Indicators</h2>
 
         <div className="stats-grid">
           <div className="stat-card">
-            <span>Clădiri afișate</span>
+            <span>Buildings shown</span>
             <strong>{filteredBuildings.length}</strong>
           </div>
 
           <div className="stat-card">
-            <span>Total încărcate</span>
+            <span>Total loaded</span>
             <strong>{riskBuildings.length}</strong>
           </div>
 
           <div className="stat-card">
             <span>Sector</span>
-            <strong>{selectedSector === 'all' ? 'Toate' : selectedSector}</strong>
+            <strong>{selectedSector === 'all' ? 'All' : selectedSector}</strong>
           </div>
 
           <div className="stat-card">
-            <span>Modul activ</span>
+            <span>Active module</span>
             <strong>Risk</strong>
           </div>
         </div>
       </section>
 
       <section className="panel">
-        <h2>Distribuție risc</h2>
+        <h2>Risk distribution</h2>
 
         <div className="risk-row">
           <span>RsI</span>
@@ -230,10 +228,10 @@ function RiskSidebar({
       </section>
 
       <section className="panel">
-        <h2>Descriere</h2>
+        <h2>Description</h2>
         <p>
-          Modul de analiză pentru identificarea și explorarea clădirilor
-          vulnerabile seismic la nivel urban.
+          Analysis module for identifying and exploring seismically vulnerable
+          buildings across the city.
         </p>
       </section>
     </aside>

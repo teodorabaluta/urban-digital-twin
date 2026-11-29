@@ -6,6 +6,9 @@ import Map, {
   Layer,
   Popup,
 } from 'react-map-gl/maplibre'
+
+const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY
+
 const INITIAL_VIEW_STATE = {
   longitude: 26.1025,
   latitude: 44.4268,
@@ -56,7 +59,7 @@ function RiskMap({
     if (map.getLayer('3d-buildings')) return
 
     if (!map.getSource('openmaptiles')) {
-      console.warn('Sursa openmaptiles nu există în stilul curent.')
+      console.warn('The openmaptiles source is missing from the current style.')
       return
     }
 
@@ -64,9 +67,7 @@ function RiskMap({
 
     const labelLayerId = layers.find(
       (layer) =>
-        layer.type === 'symbol' &&
-        layer.layout &&
-        layer.layout['text-field']
+        layer.type === 'symbol' && layer.layout && layer.layout['text-field'],
     )?.id
 
     map.addLayer(
@@ -93,15 +94,15 @@ function RiskMap({
           'fill-extrusion-opacity': 0.9,
         },
       },
-      labelLayerId
+      labelLayerId,
     )
   }
 
   useEffect(() => {
     if (!selectedBuilding || !mapRef.current) return
-  
+
     const map = mapRef.current.getMap()
-  
+
     map.flyTo({
       center: [
         Number(selectedBuilding.longitude),
@@ -116,93 +117,92 @@ function RiskMap({
     })
   }, [selectedBuilding])
 
+  const normalizeRiskClass = (riskClass = '') => {
+    const text = riskClass
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
 
-    const normalizeRiskClass = (riskClass = '') => {
-      const text = riskClass
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .trim()
-    
-      if (
-        text.includes('neincadrat ') ||
-        text.includes('consolidat') ||
-        text.includes('consolidate')
-      ) {
-        return 'SAFE'
-      }
-    
-      if (
-        text.includes('incadrare in categorie de urgenta') ||
-        text.includes('incadrare in categoria de urgenta') ||
-        text.includes('u2')
-      ) {
-        return 'HIGH'
-      }
-    
-      if (text.includes('rsiii') || text.includes('rsiv')) {
-        return 'LOW'
-      }
-    
-      if (text.includes('rsii')) {
-        return 'MEDIUM'
-      }
-    
-      if (text.includes('rsi')) {
-        return 'HIGH'
-      }
-    
-      return 'UNKNOWN'
+    if (
+      text.includes('neincadrat ') ||
+      text.includes('consolidat') ||
+      text.includes('consolidate')
+    ) {
+      return 'SAFE'
     }
-    
-    const getRiskColor = (riskClass = '') => {
-      const normalized = normalizeRiskClass(riskClass)
-    
-      switch (normalized) {
-        case 'HIGH':
-          return '#dc2626'
-        case 'MEDIUM':
-          return '#f97316'
-        case 'LOW':
-          return '#facc15'
-        case 'SAFE':
-          return '#22c55e'
-        default:
-          return '#94a3b8'
-      }
+
+    if (
+      text.includes('incadrare in categorie de urgenta') ||
+      text.includes('incadrare in categoria de urgenta') ||
+      text.includes('u2')
+    ) {
+      return 'HIGH'
     }
-    
-    const getImpactColor = (building) => {
-      if (!building.impact_level) {
-        return getRiskColor(building.risk_class)
-      }
-    
-      switch (building.impact_level) {
-        case 'critical':
-          return '#7f1d1d'
-        case 'high':
-          return '#dc2626'
-        case 'moderate':
-          return '#f97316'
-        case 'low':
-          return '#22c55e'
-        default:
-          return '#94a3b8'
-      }
+
+    if (text.includes('rsiii') || text.includes('rsiv')) {
+      return 'LOW'
     }
-    
-    const getMarkerScale = (building) => {
-      switch (building.impact_level) {
-        case 'critical':
-          return 1.6
-        case 'high':
-          return 1.35
-        case 'moderate':
-          return 1.15
-        default:
-          return 1
-      }
+
+    if (text.includes('rsii')) {
+      return 'MEDIUM'
     }
+
+    if (text.includes('rsi')) {
+      return 'HIGH'
+    }
+
+    return 'UNKNOWN'
+  }
+
+  const getRiskColor = (riskClass = '') => {
+    const normalized = normalizeRiskClass(riskClass)
+
+    switch (normalized) {
+      case 'HIGH':
+        return '#dc2626'
+      case 'MEDIUM':
+        return '#f97316'
+      case 'LOW':
+        return '#facc15'
+      case 'SAFE':
+        return '#22c55e'
+      default:
+        return '#94a3b8'
+    }
+  }
+
+  const getImpactColor = (building) => {
+    if (!building.impact_level) {
+      return getRiskColor(building.risk_class)
+    }
+
+    switch (building.impact_level) {
+      case 'critical':
+        return '#7f1d1d'
+      case 'high':
+        return '#dc2626'
+      case 'moderate':
+        return '#f97316'
+      case 'low':
+        return '#22c55e'
+      default:
+        return '#94a3b8'
+    }
+  }
+
+  const getMarkerScale = (building) => {
+    switch (building.impact_level) {
+      case 'critical':
+        return 1.6
+      case 'high':
+        return 1.35
+      case 'moderate':
+        return 1.15
+      default:
+        return 1
+    }
+  }
 
   return (
     <div className="map-container">
@@ -211,50 +211,50 @@ function RiskMap({
         initialViewState={INITIAL_VIEW_STATE}
         onLoad={handleMapLoad}
         style={{ width: '100%', height: '100%' }}
-        mapStyle="https://api.maptiler.com/maps/streets-v2/style.json?key=0twHBr7ah5Da4oIVxbh4"
+        mapStyle={`https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`}
         antialias={true}
       >
         <NavigationControl position="top-right" />
 
         {epicenter && (
-  <>
-    <Marker
-      longitude={epicenter.longitude}
-      latitude={epicenter.latitude}
-      anchor="center"
-    >
-      <div className="epicenter-marker" />
-    </Marker>
+          <>
+            <Marker
+              longitude={epicenter.longitude}
+              latitude={epicenter.latitude}
+              anchor="center"
+            >
+              <div className="epicenter-marker" />
+            </Marker>
 
-    {[50, 100, 150, 200].map((radius) => (
-      <Source
-        key={radius}
-        id={`circle-${radius}`}
-        type="geojson"
-        data={createCircle(epicenter, radius)}
-      >
-        <Layer
-          id={`circle-fill-${radius}`}
-          type="fill"
-          paint={{
-            'fill-color': '#dc2626',
-            'fill-opacity': 0.035,
-          }}
-        />
+            {[50, 100, 150, 200].map((radius) => (
+              <Source
+                key={radius}
+                id={`circle-${radius}`}
+                type="geojson"
+                data={createCircle(epicenter, radius)}
+              >
+                <Layer
+                  id={`circle-fill-${radius}`}
+                  type="fill"
+                  paint={{
+                    'fill-color': '#dc2626',
+                    'fill-opacity': 0.035,
+                  }}
+                />
 
-        <Layer
-          id={`circle-line-${radius}`}
-          type="line"
-          paint={{
-            'line-color': '#dc2626',
-            'line-width': 2,
-            'line-opacity': 0.45,
-          }}
-        />
-      </Source>
-    ))}
-  </>
-)}
+                <Layer
+                  id={`circle-line-${radius}`}
+                  type="line"
+                  paint={{
+                    'line-color': '#dc2626',
+                    'line-width': 2,
+                    'line-opacity': 0.45,
+                  }}
+                />
+              </Source>
+            ))}
+          </>
+        )}
 
         {filteredBuildings.map((building) => (
           <Marker
@@ -270,7 +270,8 @@ function RiskMap({
               style={{
                 backgroundColor: getImpactColor(building),
                 transform: `scale(${getMarkerScale(building)})`,
-              }}              onClick={(e) => {
+              }}
+              onClick={(e) => {
                 e.stopPropagation()
                 setSelectedBuilding(building)
               }}
@@ -278,42 +279,38 @@ function RiskMap({
           </Marker>
         ))}
 
-{selectedBuilding && (
-  <Popup
-    longitude={Number(selectedBuilding.longitude)}
-    latitude={Number(selectedBuilding.latitude)}
-    anchor="top"
-    onClose={() => setSelectedBuilding(null)}
-    closeOnClick={false}
-  >
-    <div className="building-popup">
-      <h3>
-        {selectedBuilding.street} {selectedBuilding.street_number}
-      </h3>
+        {selectedBuilding && (
+          <Popup
+            longitude={Number(selectedBuilding.longitude)}
+            latitude={Number(selectedBuilding.latitude)}
+            anchor="top"
+            onClose={() => setSelectedBuilding(null)}
+            closeOnClick={false}
+          >
+            <div className="building-popup">
+              <h3>
+                {selectedBuilding.street} {selectedBuilding.street_number}
+              </h3>
 
-      <p>{selectedBuilding.sector}</p>
+              <p>{selectedBuilding.sector}</p>
 
-      <div className="popup-grid">
-        <div>
-          <span>An</span>
-          <strong>{selectedBuilding.year_built || 'necunoscut'}</strong>
-        </div>
+              <div className="popup-grid">
+                <div>
+                  <span>An</span>
+                  <strong>{selectedBuilding.year_built || 'unknown'}</strong>
+                </div>
 
-        <div>
-          <span>Impact</span>
-          <strong>{selectedBuilding.impact_level || 'n/a'}</strong>
-        </div>
-      </div>
+                <div>
+                  <span>Impact</span>
+                  <strong>{selectedBuilding.impact_level || 'n/a'}</strong>
+                </div>
+              </div>
 
-      <p className="popup-risk">
-        {selectedBuilding.risk_class}
-      </p>
-    </div>
-  </Popup>
-)}
+              <p className="popup-risk">{selectedBuilding.risk_class}</p>
+            </div>
+          </Popup>
+        )}
       </Map>
-
-      
     </div>
   )
 }
