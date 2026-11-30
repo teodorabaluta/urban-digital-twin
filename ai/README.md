@@ -155,6 +155,8 @@ The LLM (Google Gemini) **never computes numbers**. The report endpoints re-run 
 
 ## PM background forecast
 
+The complete correction pipeline was evaluated with the available data from approximately one month. The current model did not outperform raw CAMS across both pollutants and remains experimental.
+
 Run the offline commands from `ai/` with `pip install -r requirements-train.txt`. The collectors and training scripts use PyArrow to read and write Parquet. `FORECAST_DATA_DIR` defaults to `./forecast-data`.
 
 To backfill and train in one command, put your personal `CAMS_ADS_KEY` in the git-ignored root `.env`. You can also export it in your shell or configure `~/.cdsapirc` following the [ADS setup instructions](https://ads.atmosphere.copernicus.eu/how-to-api). Accept the [CAMS Europe dataset licence](https://ads.atmosphere.copernicus.eu/datasets/cams-europe-air-quality-forecasts?tab=download) through your ADS account. Collection and retraining run on demand with the command below.

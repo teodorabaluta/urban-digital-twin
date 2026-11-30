@@ -1,6 +1,7 @@
 # Bucharest particulate forecast training data
 
 This snapshot supports the November 2026 PM2.5 and PM10 experiment.
+On approximately one month of available data, the full correction pipeline's model did not outperform raw CAMS across both pollutants and remains experimental.
 
 | Files | Contents |
 | --- | --- |

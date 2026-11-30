@@ -381,6 +381,8 @@ Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (
 
 The optional PM background forecast applies an hourly citywide correction to the CAMS dispersion background. The Pollution Concentration panel selects the ML background when a validated or explicitly published experimental model supplies a correction. Users can switch to raw CAMS. Metadata shows the version, training date, and 24-hour holdout MAE against CAMS. The panel labels experimental results and explains why raw CAMS is used when an hourly correction is unavailable. The traffic emission and Gaussian dispersion models stay deterministic. [Collection and retraining](ai/README.md#pm-background-forecast)
 
+UrbanFlow implements the complete correction pipeline. In the evaluation using the available data from approximately one month, the model did not outperform raw CAMS across both pollutants, so it remains experimental.
+
 Environmental Monitoring opens on PM2.5 concentration and selects the first available ML-corrected forecast hour. Selecting another day or hour keeps that selection and uses the CAMS background if there is no ML correction for it. The initial PM map checks for a correction before falling back to raw CAMS.
 
 ML inference looks back up to seven days for eligible EEA observations. When the provider returns no eligible records or the required forecast inputs do not align, the map uses CAMS raw and explains that the correction is unavailable. New eligible inputs can restore the correction without retraining.

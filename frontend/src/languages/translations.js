@@ -305,7 +305,7 @@ export const translations = {
       backgroundMl: 'ML-corrected CAMS',
       backgroundExperimental: 'ML-corrected CAMS (experimental)',
       backgroundExperimentalNote:
-        'This model fell short of the validation threshold against raw CAMS. See Data sources for the measured errors.',
+        'On the available validation data, this model fell short of the performance criterion against raw CAMS and remains experimental. See Data sources for the measured errors.',
       backgroundCamsActive: 'Active background: raw CAMS forecast.',
       backgroundChecking: 'Checking whether ML correction is available.',
       backgroundNoModel:
@@ -796,7 +796,7 @@ export const translations = {
       backgroundMl: 'CAMS corectat ML',
       backgroundExperimental: 'CAMS corectat ML (experimental)',
       backgroundExperimentalNote:
-        'Modelul nu a atins pragul de validare față de CAMS brut. Erorile măsurate sunt în secțiunea de surse.',
+        'Pe datele de validare disponibile, modelul nu a îndeplinit criteriul de performanță față de CAMS brut și rămâne experimental. Erorile măsurate sunt în secțiunea de surse.',
       backgroundCamsActive: 'Fundal activ: prognoza CAMS brută.',
       backgroundChecking: 'Se verifică dacă este disponibilă corecția ML.',
       backgroundNoModel:
