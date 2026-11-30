@@ -67,21 +67,16 @@ The backend contains no impact logic; change it in `ai/seismic/impact.py`.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `5000` | HTTP port |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | - | PostgreSQL connection |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_NAME` | `localhost`, `5432`, `postgres`, `urban_digital_twin` | Local PostgreSQL connection defaults |
+| `DB_PASSWORD` | - | PostgreSQL password |
 | `AI_SERVICE_URL` | `http://localhost:8000` | AI service base URL (`http://ai:8000` in Compose) |
 | `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` | Allowed browser origins |
 | `MAPTILER_API_KEY` | - | Only for the geocoding script |
 
-Local run: the backend reads the single root `.env` (`../.env`). Example:
+For local development, the backend loads public settings from the versioned root `.env.local`. Put credentials in the ignored root `.env` and set overrides in the shell as needed.
 
 ```env
-PORT=5000
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_NAME=urban_digital_twin
-AI_SERVICE_URL=http://localhost:8000
+DB_PASSWORD=your_local_database_password
 MAPTILER_API_KEY=your_key
 ```
 

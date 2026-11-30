@@ -274,17 +274,11 @@ uvicorn main:app --port 8000
 
 **3. Backend**
 
-Create the single `.env` in the repository root (copy `.env.example`; it is shared by Compose, the backend and Vite):
+Copy `.env.example` to the git-ignored root `.env` and fill in the keys you use. For a local PostgreSQL server, set `DB_PASSWORD` to the password for your database account. The application supplies local defaults for the public settings.
 
 ```env
-PORT=5000
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_NAME=urban_digital_twin
+DB_PASSWORD=your_local_database_password
 MAPTILER_API_KEY=your_key
-AI_SERVICE_URL=http://localhost:8000
 VITE_MAPTILER_KEY=your_key
 ```
 
@@ -302,7 +296,7 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-The frontend uses `http://localhost:5000` as the API by default; override it with `VITE_API_URL` (in the root `.env`; Vite reads it through `envDir: '..'`).
+The versioned root `.env.local` contains shared public settings. The local backend and Vite load it automatically and accept shell overrides. Keep credentials in the ignored root `.env`. Compose uses its own defaults for container networking. To load the public settings explicitly in Compose, use `docker compose --env-file .env.local --env-file .env` before the subcommand. This also applies the configured `ASSISTANT_MODEL` to the AI container.
 
 ## Environment variables
 
