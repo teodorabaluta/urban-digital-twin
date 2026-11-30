@@ -1,6 +1,6 @@
 """Fallback reports built only from the facts digest (no LLM involved)."""
 
-from .facts import Facts
+from .facts import EMERGENCY_CATEGORIES, EMERGENCY_SERVICES, Facts
 
 STRINGS = {
     "en": {
@@ -27,6 +27,20 @@ STRINGS = {
             "Treat the figures as screening-level estimates for comparing scenarios.",
             "Check measured station data before drawing conclusions about air quality.",
         ],
+        "emergency_headline": "Emergency accessibility at {hour}:00",
+        "emergency_services": {"hospital": "Hospital access", "fireStation": "Fire station access", "combined": "Combined accessibility"},
+        "emergency_categories": {
+            "good": "Good", "moderate": "Moderate", "high": "High vulnerability",
+            "veryHigh": "Very high vulnerability", "inaccessible": "Inaccessible", "missing": "Missing data",
+        },
+        "emergency_grid": "{metric} across {total} grid cells.",
+        "emergency_cell": "{category}: {count} cells ({share}%).",
+        "emergency_median": "{service}: median drive of {minutes} min for cells with a route.",
+        "emergency_no_median": "{service}: median driving time unavailable.",
+        "emergency_routes": "Estimated drives to a hospital and from a fire station for the selected destination.",
+        "emergency_route": "{service}: {minutes} min, {km} km.",
+        "emergency_route_status": "{service}: {status}.",
+        "emergency_recommendations": ["Review road and facility coverage in areas with poor or missing access."],
     },
     "ro": {
         "traffic_headline": "Trafic modelat la ora {hour}:00",
@@ -52,6 +66,20 @@ STRINGS = {
             "Tratează valorile ca estimări orientative pentru compararea scenariilor.",
             "Verifică datele măsurate de la stații înainte de concluzii despre calitatea aerului.",
         ],
+        "emergency_headline": "Accesibilitate pentru urgențe la ora {hour}:00",
+        "emergency_services": {"hospital": "Acces la spital", "fireStation": "Acces de la stația de pompieri", "combined": "Accesibilitate combinată"},
+        "emergency_categories": {
+            "good": "Bună", "moderate": "Moderată", "high": "Vulnerabilitate ridicată",
+            "veryHigh": "Vulnerabilitate foarte ridicată", "inaccessible": "Inaccesibil", "missing": "Date lipsă",
+        },
+        "emergency_grid": "{metric} în {total} celule ale grilei.",
+        "emergency_cell": "{category}: {count} celule ({share}%).",
+        "emergency_median": "{service}: timp median de {minutes} min pentru celulele cu rută.",
+        "emergency_no_median": "{service}: timpul median de deplasare este indisponibil.",
+        "emergency_routes": "Deplasări estimate spre un spital și de la o stație de pompieri pentru destinația selectată.",
+        "emergency_route": "{service}: {minutes} min, {km} km.",
+        "emergency_route_status": "{service}: {status}.",
+        "emergency_recommendations": ["Verifică acoperirea rețelei rutiere și a unităților în zonele cu acces dificil sau necunoscut."],
     },
 }
 
@@ -115,6 +143,45 @@ def seismic_template(assessment: dict) -> dict:
     }
 
 
+def _emergency(facts: Facts, text: dict) -> dict:
+    services = text["emergency_services"]
+    categories = text["emergency_categories"]
+    findings = []
+    if facts["emergency.mode"] == "vulnerability":
+        metric = facts["emergency.metric"]
+        summary = text["emergency_grid"].format(metric=services[metric], total=facts["cells.total"])
+        for category in EMERGENCY_CATEGORIES:
+            count = facts[f"cells.{category}.count"]
+            if count:
+                findings.append(text["emergency_cell"].format(
+                    category=categories[category], count=count, share=facts[f"cells.{category}.share_pct"],
+                ))
+        for kind in EMERGENCY_SERVICES:
+            key = f"access.{kind}.median_minutes"
+            if key in facts:
+                minutes = facts[key]
+                template = "emergency_no_median" if minutes is None else "emergency_median"
+                findings.append(text[template].format(service=services[kind], minutes=minutes))
+    else:
+        summary = text["emergency_routes"]
+        for kind in EMERGENCY_SERVICES:
+            status = facts[f"route.{kind}.status"]
+            if status == "available":
+                findings.append(text["emergency_route"].format(
+                    service=services[kind], minutes=facts[f"route.{kind}.minutes"], km=facts[f"route.{kind}.distance_km"],
+                ))
+            else:
+                findings.append(text["emergency_route_status"].format(service=services[kind], status=categories[status]))
+    return {
+        "headline": text["emergency_headline"].format(hour=facts["emergency.reference_hour"]),
+        "summary": summary,
+        "findings": findings,
+        "recommendations": text["emergency_recommendations"],
+    }
+
+
 def facts_template(module: str, facts: Facts, lang: str) -> dict:
     text = STRINGS.get(lang) or STRINGS["en"]
+    if module == "emergency":
+        return _emergency(facts, text)
     return _traffic(facts, text) if module == "traffic" else _environment(facts, text)

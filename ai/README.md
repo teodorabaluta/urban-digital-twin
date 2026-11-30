@@ -41,6 +41,7 @@ ai/
 | POST | `/assistant/report/earthquake` | Body of `/simulate/earthquake`; explanatory report |
 | POST | `/assistant/report/traffic` | Body `{ hour, restrictions, lang }`; explanatory report |
 | POST | `/assistant/report/environment` | Body of `/environment/simulate` plus `lang`; explanatory report |
+| POST | `/assistant/report/emergency` | Server-provided vulnerability counts and travel times, or selected route results; explanatory report |
 
 Interactive docs (when running the AI service locally): `http://localhost:8000/docs`. In Docker the service is **not published on the host**; only the backend reaches it at `http://ai:8000`.
 
@@ -144,7 +145,7 @@ python -m unittest discover ai -v
 
 ## AI reports (`assistant/`)
 
-The LLM (Google Gemini) **never computes numbers**. The report endpoints re-run the existing simulation (`simulate_earthquake`, `simulate_traffic`, `simulate_environment`), and `facts.py` turns the result into a flat digest of stable keys with every value, delta and percentage computed in Python. The model only phrases that digest through a forced function call (`submit_report`).
+The LLM (Google Gemini) **never computes numbers**. The simulation report endpoints re-run the existing simulation (`simulate_earthquake`, `simulate_traffic`, `simulate_environment`). The emergency report consumes results from the same accessibility services as the map. `facts.py` turns these results into a flat digest of stable keys. For emergencies it derives category counts and shares, median driving times for reachable cells, or travel times and distances for the selected routes. The model only phrases the digest through a forced function call (`submit_report`).
 
 - `llm.py`: `LLMClient` protocol, `GeminiLLM` (REST, no extra dependency), `FakeLLM` (queued canned responses, used by every test) and `AssistantUnavailable` (missing key, timeout, API error).
 - `guard.py`: extracts every number and street/sector name from the text and checks them against the facts (rounding tolerance). On failure the model is retried once with the offending values, then the report falls back to `templates.py` (`source: "template"` plus `reason`; seismic reuses the existing assessment text).

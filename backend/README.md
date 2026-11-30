@@ -46,6 +46,7 @@ backend/
 | POST | `/api/assistant/report/earthquake` | Body `{ magnitude, epicenter, lang }` |
 | POST | `/api/assistant/report/traffic` | Body `{ hour, restrictions, lang }` |
 | POST | `/api/assistant/report/environment` | Body as `/api/environment/simulate` plus `lang` |
+| POST | `/api/assistant/report/emergency` | Body `{ mode: "vulnerability", metric, lang }` or `{ mode: "routes", destination, hospitalId?, fireStationId?, lang }`. Uses server-side accessibility results. |
 
 Report routes validate the input (`lang` is `ro` or `en`), proxy to the AI service and add no calculation. A missing key, an AI timeout (`ASSISTANT_PROXY_TIMEOUT_MS`) or an AI 503 returns `503 { error: "assistant_unavailable" }`; other AI failures return `502`. The source (`ai`/`template`) is logged for each report. All `/api/assistant/*` routes are rate limited (`ASSISTANT_RATE_LIMIT`, report routes `ASSISTANT_REPORT_RATE_LIMIT`, window `ASSISTANT_RATE_WINDOW_MS`). The wind/background validation of `/api/environment/simulate` is shared through `services/environmentInput.js`.
 

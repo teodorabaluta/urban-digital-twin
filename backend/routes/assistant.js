@@ -3,6 +3,7 @@ const { rateLimit } = require('express-rate-limit')
 const { callAi, postAi } = require('../services/aiClient')
 const { findGeocodedBuildings } = require('../services/buildingsRepository')
 const { parseSimulationInput } = require('../services/environmentInput')
+const { getRoutes, getVulnerability, parseRouteInput } = require('../services/emergency')
 
 const router = express.Router()
 
@@ -104,6 +105,47 @@ router.post('/report/environment', (req, res) => {
   if (error) return res.status(400).json({ error })
   if (!lang) return res.status(400).json({ error: 'lang must be "ro" or "en".' })
   proxyReport(res, 'environment', '/assistant/report/environment', { ...payload, lang })
+})
+
+router.post('/report/emergency', async (req, res) => {
+  const { mode, metric = 'combined' } = req.body ?? {}
+  const lang = parseLang(req.body)
+  if (!lang) return res.status(400).json({ error: 'lang must be "ro" or "en".' })
+  if (!['vulnerability', 'routes'].includes(mode)) {
+    return res.status(400).json({ error: 'mode must be "vulnerability" or "routes".' })
+  }
+  const input = mode === 'routes' ? parseRouteInput(req.body) : null
+  if ((mode === 'routes' && !input) || (mode === 'vulnerability' && !['combined', 'hospital', 'fireStation'].includes(metric))) {
+    return res.status(400).json({ error: 'Invalid emergency report inputs.' })
+  }
+  try {
+    const payload = { mode, lang }
+    if (mode === 'vulnerability') {
+      const data = await getVulnerability()
+      payload.hour = data.hour
+      payload.metric = metric
+      payload.counts = data.counts[metric]
+      payload.travelTimes = {}
+      for (const kind of ['hospital', 'fireStation']) {
+        if (metric !== 'combined' && metric !== kind) continue
+        payload.travelTimes[kind] = data.grid.features
+          .map(({ properties }) => properties[kind])
+          .filter((result) => result?.status === 'available')
+          .map((result) => result.seconds)
+      }
+    } else {
+      const data = await getRoutes(input.destination, input.hospitalId, input.fireStationId)
+      payload.hour = data.hour
+      for (const kind of ['hospital', 'fireStation']) {
+        const { status = 'missing', seconds, distanceM } = data[kind] ?? {}
+        payload[kind] = { status, seconds, distanceM }
+      }
+    }
+    return proxyReport(res, 'emergency', '/assistant/report/emergency', payload)
+  } catch (error) {
+    console.warn('Emergency report facts unavailable:', error.message)
+    return res.status(503).json({ error: 'assistant_unavailable' })
+  }
 })
 
 module.exports = router

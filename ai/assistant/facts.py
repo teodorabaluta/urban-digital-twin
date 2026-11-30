@@ -180,6 +180,39 @@ def environment_facts(result: dict) -> Facts:
     return facts
 
 
+EMERGENCY_SERVICES = ("hospital", "fireStation")
+EMERGENCY_CATEGORIES = ("good", "moderate", "high", "veryHigh", "inaccessible", "missing")
+
+
+def emergency_facts(result: dict) -> Facts:
+    facts: Facts = {"emergency.mode": result["mode"], "emergency.reference_hour": result["hour"]}
+    if result["mode"] == "vulnerability":
+        facts["emergency.metric"] = result["metric"]
+        counts = result["counts"]
+        total = sum(counts.get(category, 0) for category in EMERGENCY_CATEGORIES)
+        facts["cells.total"] = total
+        for category in EMERGENCY_CATEGORIES:
+            count = counts.get(category, 0)
+            facts[f"cells.{category}.count"] = count
+            facts[f"cells.{category}.share_pct"] = _pct(count, total)
+        for kind in EMERGENCY_SERVICES:
+            if result["metric"] not in ("combined", kind):
+                continue
+            seconds = result["travelTimes"].get(kind, [])
+            facts[f"access.{kind}.median_minutes"] = round(median(seconds) / 60, 1) if seconds else None
+    else:
+        for kind in EMERGENCY_SERVICES:
+            route = result.get(kind) or {"status": "missing"}
+            status = route["status"]
+            if status == "available" and (route.get("seconds") is None or route.get("distanceM") is None):
+                status = "missing"
+            facts[f"route.{kind}.status"] = status
+            if status == "available":
+                facts[f"route.{kind}.minutes"] = round(route["seconds"] / 60, 1)
+                facts[f"route.{kind}.distance_km"] = round(route["distanceM"] / 1000, 2)
+    return facts
+
+
 def render_digest(facts: Facts) -> str:
     return "\n".join(
         f"{key}: {'unavailable' if value is None else value}" for key, value in facts.items()

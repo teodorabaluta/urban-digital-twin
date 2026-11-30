@@ -59,9 +59,59 @@ test('report routes validate input before calling the AI service', async () => {
     assert.equal((await post(ctx, '/report/traffic', { hour: 30 })).status, 400)
     assert.equal((await post(ctx, '/report/traffic', { restrictions: 'x' })).status, 400)
     assert.equal((await post(ctx, '/report/environment', { wind: { speedKmh: 'a' } })).status, 400)
+    assert.equal((await post(ctx, '/report/emergency', { mode: 'routes', destination: { lat: 100, lon: 26 } })).status, 400)
+    assert.equal((await post(ctx, '/report/emergency', { mode: 'vulnerability', metric: 'fake' })).status, 400)
     assert.equal(calls, 0)
   } finally {
     ctx.close()
+  }
+})
+
+test('emergency report uses server-side accessibility results and excludes client metrics', async () => {
+  const servicePath = require.resolve('../../services/emergency')
+  const service = require(servicePath)
+  const original = { ...service }
+  service.getVulnerability = async () => ({
+    hour: 8,
+    counts: { combined: { good: 1, missing: 1 } },
+    grid: { features: [
+      { properties: { hospital: { status: 'available', seconds: 120 }, fireStation: { status: 'available', seconds: 240 } } },
+      { properties: { hospital: { status: 'missing' }, fireStation: { status: 'inaccessible' } } },
+    ] },
+  })
+  service.getRoutes = async () => ({
+    hour: 8,
+    hospital: { status: 'available', seconds: 120, distanceM: 1000, coordinates: [] },
+    fireStation: { status: 'inaccessible' },
+  })
+  const requests = []
+  const ctx = await setup(async (req, res) => {
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    requests.push({ url: req.url, data: JSON.parse(Buffer.concat(chunks).toString()) })
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ source: 'template' }))
+  })
+  try {
+    const grid = await post(ctx, '/report/emergency', { mode: 'vulnerability', counts: { good: 999 } })
+    assert.equal(grid.status, 200)
+    assert.deepEqual(await grid.json(), { source: 'template' })
+    const route = await post(ctx, '/report/emergency', { mode: 'routes', destination: { lat: 44.4, lon: 26.1 } })
+    assert.equal(route.status, 200)
+    assert.deepEqual(requests, [
+      { url: '/assistant/report/emergency', data: {
+        mode: 'vulnerability', lang: 'en', hour: 8, metric: 'combined',
+        counts: { good: 1, missing: 1 }, travelTimes: { hospital: [120], fireStation: [240] },
+      } },
+      { url: '/assistant/report/emergency', data: {
+        mode: 'routes', lang: 'en', hour: 8,
+        hospital: { status: 'available', seconds: 120, distanceM: 1000 },
+        fireStation: { status: 'inaccessible' },
+      } },
+    ])
+  } finally {
+    ctx.close()
+    Object.assign(service, original)
   }
 })
 

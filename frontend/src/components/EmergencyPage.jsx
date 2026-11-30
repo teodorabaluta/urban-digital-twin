@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchJson } from '../api'
 import { useLanguage } from '../languages/LanguageContext'
+import AiReport from './AiReport'
 import { EMERGENCY_COLORS, facilityLabel } from '../utils/emergency'
 import EmergencyMap from './EmergencyMap'
 import EmergencyDetails from './EmergencyDetails'
@@ -388,6 +389,23 @@ export default function EmergencyPage({ setActiveModule }) {
                 ),
               })}
             </p>
+          )}
+          {mode === 'vulnerability' && data && (
+            <AiReport
+              endpoint="/api/assistant/report/emergency"
+              payload={{ mode, metric }}
+            />
+          )}
+          {routes && destination && (
+            <AiReport
+              endpoint="/api/assistant/report/emergency"
+              payload={{
+                mode,
+                destination,
+                hospitalId: facilityIds.hospital || null,
+                fireStationId: facilityIds.fireStation || null,
+              }}
+            />
           )}
           {(activeRequest.data?.stale || facilitiesRequest.data?.stale) && (
             <p role="status">{label('cached')}</p>

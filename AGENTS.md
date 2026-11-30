@@ -29,6 +29,7 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - Use deeper blue for Good and lighter blue for Fair in the Air Quality palette. Blend AQI colors between category midpoints in the raster and keep the thresholds in the legend.
 - `docker-compose.yml`: `db`, `ai`, `backend`, `frontend`.
 - Keep AI implementation in `ai/seismic`, `ai/traffic`, `ai/environment` and `ai/emergency`, with `ai/main.py` as the FastAPI entry point. Include each package explicitly in the AI Dockerfile.
+- Emergency reports reuse the existing vulnerability and routing services. Build the digest with `emergency_facts`, keep inaccessible locations separate from missing data, and label driving times as modeled planning estimates.
 - Emergency Management reuses OSM facility retrieval, the directed traffic graph and the fixed modeled baseline. Cache vulnerability by the OSM facility snapshot and keep missing inputs distinct from graph-inaccessible locations. `EMERGENCY_CELL_SIZE_M`, `EMERGENCY_REFERENCE_HOUR` and `EMERGENCY_THRESHOLDS_MINUTES` configure the analysis.
 - Emergency Management falls back to the local OSM road layer if the MapTiler style fails. Its entry point has no dependency on the seismic database.
 - Rank emergency corridors by the number of distinct grid cells whose reference routes use each road edge. In the combined view, include only cells with both routes and deduplicate shared edges.

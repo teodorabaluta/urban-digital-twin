@@ -1,5 +1,5 @@
 const router = require('express').Router()
-const { getFacilities, getRoutes, getVulnerability } = require('../services/emergency')
+const { getFacilities, getRoutes, getVulnerability, parseRouteInput } = require('../services/emergency')
 
 function response(load) {
   return async (req, res) => {
@@ -16,13 +16,11 @@ function response(load) {
 router.get('/facilities', response(getFacilities))
 router.get('/vulnerability', response(getVulnerability))
 router.post('/routes', response(({ body }) => {
-  const { destination, hospitalId = null, fireStationId = null } = body ?? {}
-  if (!Number.isFinite(destination?.lat) || Math.abs(destination.lat) > 90 ||
-      !Number.isFinite(destination?.lon) || Math.abs(destination.lon) > 180 ||
-      [hospitalId, fireStationId].some((id) => id !== null && (typeof id !== 'string' || id.length > 80))) {
+  const input = parseRouteInput(body)
+  if (!input) {
     throw Object.assign(new Error('Invalid route request'), { status: 422 })
   }
-  return getRoutes({ lat: destination.lat, lon: destination.lon }, hospitalId, fireStationId)
+  return getRoutes(input.destination, input.hospitalId, input.fireStationId)
 }))
 
 module.exports = router

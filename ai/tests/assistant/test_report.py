@@ -3,7 +3,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from assistant import report
-from assistant.facts import earthquake_facts, render_digest
+from assistant.facts import earthquake_facts, emergency_facts, render_digest
 from assistant.guard import check_text
 from assistant.llm import AssistantUnavailable, FakeLLM
 from assistant.routes import get_llm
@@ -112,6 +112,38 @@ class ReportTests(unittest.TestCase):
             app.dependency_overrides.clear()
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["detail"]["error"], "assistant_unavailable")
+
+    def test_emergency_vulnerability_facts_and_number_guard(self):
+        payload = {"mode": "vulnerability", "metric": "combined", "hour": 8, "lang": "ro",
+                   "counts": {"good": 2, "high": 1, "missing": 1},
+                   "travelTimes": {"hospital": [300, 420], "fireStation": [600]}}
+        digest = emergency_facts(payload)
+        self.assertEqual(digest["cells.missing.share_pct"], 25)
+        self.assertEqual(digest["access.hospital.median_minutes"], 6)
+        render = {"headline": "Accesibilitate", "summary": "Există 987654 celule.",
+                  "findings": [], "recommendations": []}
+        app.dependency_overrides[get_llm] = lambda: FakeLLM([render, render])
+        try:
+            response = TestClient(app).post("/assistant/report/emergency", json=payload)
+        finally:
+            app.dependency_overrides.pop(get_llm)
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual(result["source"], "template")
+        self.assertEqual(result["reason"], "number_guard")
+        self.assertIn("4 celule", result["summary"])
+        self.assertIn("dispecerizare", result["caveats"][0])
+
+    def test_emergency_route_report_preserves_unavailable_status(self):
+        digest = emergency_facts({"mode": "routes", "hour": 8,
+                                  "hospital": {"status": "available", "seconds": 450, "distanceM": 2410},
+                                  "fireStation": {"status": "inaccessible"}})
+        draft = {"headline": "Emergency route", "summary": "The hospital drive is estimated at 7.5 minutes.",
+                 "findings": ["The fire station route is inaccessible."], "recommendations": []}
+        result = report.generate_report("emergency", digest, "en", FakeLLM([draft]))
+        self.assertEqual(result["source"], "ai")
+        self.assertEqual(digest["route.hospital.distance_km"], 2.41)
+        self.assertNotIn("route.fireStation.minutes", digest)
 
 
 if __name__ == "__main__":

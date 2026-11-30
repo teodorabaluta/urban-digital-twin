@@ -73,6 +73,14 @@ GLOSSARY = {
         "spreads only the emission difference downwind; it needs wind and is unavailable when "
         "wind is missing or too calm. Background concentrations come from the provider grid."
     ),
+    "emergency": (
+        "Accessibility is modelled on the OpenStreetMap road network at the reference traffic hour. "
+        "Hospital travel goes from the location to the hospital. Fire station travel goes from "
+        "the station to the location. Combined vulnerability uses the slower of the two trips "
+        "when both are known. Inaccessible means the road model found no connection. Missing "
+        "means inputs are insufficient. Shares are of grid cells, not of inhabitants. "
+        "Median times cover only cells with a usable route to the corresponding service."
+    ),
 }
 
 CAVEATS = {
@@ -94,10 +102,14 @@ CAVEATS = {
             "Dispersia este o estimare orientativă, nu modelare reglementată a calității aerului.",
         ],
     },
+    "emergency": {
+        "en": ["Driving times are modelled estimates for planning. Emergency response times depend on dispatch and field conditions."],
+        "ro": ["Timpii de deplasare sunt estimări modelate pentru planificare. Timpii de intervenție depind de dispecerizare și de condițiile din teren."],
+    },
 }
 
 # Names that must appear in FACTS when the generated text mentions them
-ENTITY_NAMES = {"earthquake": ("Vrancea",), "traffic": (), "environment": ()}
+ENTITY_NAMES = {"earthquake": ("Vrancea",), "traffic": (), "environment": (), "emergency": ()}
 
 _cache = LruCache(config.cache_size())
 
