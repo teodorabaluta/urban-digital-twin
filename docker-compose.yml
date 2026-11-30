@@ -62,6 +62,8 @@ services:
     environment:
       ROADS_PATH: /data/roads.json
       EEA_STATIONS_CACHE_SECONDS: ${EEA_STATIONS_CACHE_SECONDS:-1800}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
     volumes:
       - ./data:/data:ro
     restart: unless-stopped

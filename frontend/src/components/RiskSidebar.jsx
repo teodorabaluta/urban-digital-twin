@@ -1,6 +1,7 @@
 import { useLanguage } from '../languages/LanguageContext'
 import ResizableSidebar from './ResizableSidebar'
 import DataProvenance from './DataProvenance'
+import AiReport from './AiReport'
 
 const SECTORS = [1, 2, 3, 4, 5, 6]
 
@@ -161,6 +162,12 @@ function RiskSidebar({
         </section>
       )}
 
+      {/*
+        NOT USED ANYMORE: heuristic "AI assessment" block. It is hidden because the
+        AI-written report below (AiReport, Gemini) replaces it; that report falls back
+        to this same heuristic text (assessment from ai/seismic/impact.py) when the
+        model is unavailable or fails the number guard. Kept for reference only.
+
       {simulationResult?.assessment && (
         <div className="ai-assessment">
           <h3>{t('sidebar.aiAssessment')}</h3>
@@ -193,6 +200,17 @@ function RiskSidebar({
             ))}
           </ul>
         </div>
+      )}
+      */}
+
+      {simulationResult?.assessment && (
+        <AiReport
+          endpoint="/api/assistant/report/earthquake"
+          payload={{
+            magnitude: simulationResult.summary.magnitude,
+            epicenter: simulationResult.summary.epicenterKey,
+          }}
+        />
       )}
 
       <section className="panel">

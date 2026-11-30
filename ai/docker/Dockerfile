@@ -12,6 +12,7 @@ COPY seismic ./seismic
 COPY traffic ./traffic
 COPY environment ./environment
 COPY emergency ./emergency
+COPY assistant ./assistant
 
 RUN useradd --no-create-home appuser
 USER appuser

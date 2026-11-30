@@ -3,6 +3,7 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from assistant.routes import router as assistant_router
 from seismic.impact import EPICENTERS, simulate_earthquake
 from seismic.stats import get_risk_distribution
 from traffic.service import get_network, list_roads, simulate_traffic
@@ -14,7 +15,7 @@ from emergency.routing import intervention_routes
 from emergency.vulnerability import vulnerability
 
 app = FastAPI(title="Urban Digital Twin AI", version="1.2.0")
-
+app.include_router(assistant_router)
 
 class Zone(BaseModel):
     lat: float = Field(ge=-90, le=90)

@@ -35,10 +35,10 @@ Am verificat cele 40 de rânduri în cod și prin teste și apeluri la API-ul lo
 | Acces pentru intervenții și coridoare vulnerabile | **IMPLEMENTED** | Emergency Management calculează accesul rutier și evidențiază segmentele comune rutelor pentru cele mai multe celule. | Clasamentul descrie suprapunerea rutelor în scenariul de referință. | — |
 | Cel puțin trei scenarii urbane integrate | **NOT IMPLEMENTED** | Nu există model/persistență pentru scenarii integrate | Implementați și testați trei scenarii demonstrabile, inclusiv unul seismic | **P0** |
 | Comparație și prezentare rezultate interdisciplinare | **PARTIALLY IMPLEMENTED** | `TrafficPage.jsx`, `EnvironmentPage.jsx` | Traficul și mediul au comparații proprii; nu există comparație comună trafic–seismic–mediu | P1 |
-| Rapoarte pentru decidenți și export | **NOT IMPLEMENTED** | Nu există endpoint, UI sau serviciu de export | Adăugați export folosind infrastructura existentă, dacă apare; includeți scenarii, surse, metodă și limitări | P1 |
+| Rapoarte pentru decidenți și export | **PARTIALLY IMPLEMENTED** | `ai/assistant/` (facts, guard, report), `backend/routes/assistant.js`, `AiReport.jsx`: rapoarte explicative scrise de Gemini pentru Risc, Trafic și Mediu, cu insignă AI/șablon, limitări obligatorii, copiere și descărcare `.txt`. Cifrele sunt calculate în Python, iar un guard respinge numerele necunoscute. | Raportul este per modul și numai text; lipsesc un export unificat (PDF/document) și raportul comun pentru scenarii integrate. Necesită `GEMINI_API_KEY`; altfel UI-ul afișează că raportul nu e disponibil. | P1 |
 | Evaluare de locație: acces, trafic, poluare și risc | **PARTIALLY IMPLEMENTED** | Selecție de clădire/drum/celulă în paginile modulelor | Nu există o evaluare unificată pentru aceeași locație și nici componenta de accesibilitate | P1 |
 | Conturi, acces controlat și roluri | **NOT IMPLEMENTED** | Nu există autentificare, utilizatori sau middleware de autorizare în `backend/server.js` | Adăugați identitate, autorizare și roluri înaintea utilizării cu acces restricționat | **P0** |
-| Protecția datelor și securitatea informației | **PARTIALLY IMPLEMENTED** | `backend/server.js` configurează CORS și limita JSON. Cheia TomTom rămâne în backend, iar Dockerfile-urile AI și backend declară utilizatori non-root. | Lipsesc autentificarea, limitarea ratei și jurnalul de audit. | P1 |
+| Protecția datelor și securitatea informației | **PARTIALLY IMPLEMENTED** | `backend/server.js` configurează CORS și limita JSON. Cheia TomTom rămâne în backend, iar Dockerfile-urile AI și backend declară utilizatori non-root. | Lipsesc autentificarea și jurnalul de audit; limitarea ratei există doar pe `/api/assistant/*`. | P1 |
 | Actualizări, backup și recuperare | **PARTIALLY IMPLEMENTED** | `Makefile` oferă import și geocodare, iar `docker-compose.yml` persistă PostgreSQL într-un volum. | Reimportul este manual. Lipsesc o procedură de backup și o restaurare verificată. | P1 |
 | Acoperire de minimum 20 intersecții | **IMPLEMENTED** | Am numărat 1.580 de coordonate comune între căi OSM cu nume distincte din cele 7.153 de căi. | Numărătoarea confirmă pragul pentru rețeaua disponibilă. Lipsește un contur GIS separat al zonei pilot. | — |
 | Minimum 200 clădiri | **IMPLEMENTED** | Am numărat 2.794 de rânduri CSV și 2.794 de înregistrări cu coordonate în intervalul verificat pentru București prin API-ul local. | Numărătoarea nu măsoară precizia fiecărei geocodări. | — |
@@ -58,14 +58,15 @@ Punctajul folosește cele 39 de criterii distincte. Un criteriu implementat valo
 | Seismic Intelligence | 3 / 5 | 60% |
 | Environmental Monitoring | 5.5 / 6 | 92% |
 | Simulări urbane integrate | 1.5 / 4 | 38% |
-| Analiză și raportare | 1 / 3 | 33% |
+| Analiză și raportare | 1.5 / 3 | 50% |
 | Administrare și securitate | 1 / 3 | 33% |
 | Criterii de acceptanță | 3 / 5 | 60% |
-| **Total** | **25.5 / 39** | **65%** |
+| **Total** | **26 / 39** | **67%** |
 
 ## Verificări și limite
 
-- Au trecut **38 din 38 de teste** (17 Python, 11 backend, 10 frontend). Testele de urgențe acoperă clasificarea OSM, selecția rutelor, decuparea grilei, clasificarea accesibilității și comportamentul cache-ului la erori.
+- Au trecut **32 de teste Python** și **15 teste backend** (inclusiv rapoartele AI, cu `FakeLLM`, fără rețea sau cheie), la care se adaugă cele 10 teste frontend din auditul anterior (nererulate în această actualizare). Testele de urgențe acoperă clasificarea OSM, selecția rutelor, decuparea grilei, clasificarea accesibilității și comportamentul cache-ului la erori.
+- Rapoartele AI au fost verificate live cu Gemini pentru cele trei module (`source: ai`); comportamentul UI nu a fost testat în browser.
 - API-ul local a returnat starea modelată de trafic, 7.153 căi, 2.794 de clădiri, 12 celule de calitate a aerului și 15 celule de temperatură. EEA a returnat zero observații. Cererile pentru statistica spațiilor verzi și simularea seismică au expirat.
 - În testul sintetic, închiderea drumului reduce concentrațiile în aval de vânt. Variațiile în amonte și în scenariul fără restricții rămân zero. Pe rețeaua OSM din repo (7.153 drumuri), o închidere de arie a produs la receptorul de test variații de −0,42356 µg/m³ pentru PM2.5 și −0,59027 µg/m³ pentru PM10. Testele au rulat local, fără containere.
 
@@ -80,3 +81,4 @@ Punctajul folosește cele 39 de criterii distincte. Un criteriu implementat valo
 - Mod de trafic live TomTom separat de traficul modelat.
 - Straturi de prognoză meteo și calitate a aerului, poligoane OSM pentru spații verzi și comparație de impact de mediu pentru scenarii de trafic.
 - Rutare pe graf direcționat, ținând cont de sensuri unice, cu redistribuire estimată a fluxului.
+- Rapoarte explicative AI (Google Gemini) pentru Risc, Trafic și Mediu: cifrele sunt calculate în Python, un guard verifică textul, iar raportul se poate copia, descărca și ascunde; opțional, fără cheie aplicația funcționează neschimbat.

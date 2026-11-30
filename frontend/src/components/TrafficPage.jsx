@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchJson } from '../api'
+import AiReport from './AiReport'
 import { useLanguage } from '../languages/LanguageContext'
 import {
   CLOSED_COLOR,
@@ -14,6 +15,7 @@ import DataProvenance from './DataProvenance'
 
 const MAX_RESTRICTIONS = 20
 const ENVIRONMENT_SCENARIO_KEY = 'urbanflowEnvironmentScenario'
+const ENVIRONMENT_FOCUS_KEY = 'urbanflowEnvironmentFocusImpact'
 
 function TrafficPage({ setActiveModule }) {
   const { t } = useLanguage()
@@ -322,6 +324,10 @@ function TrafficPage({ setActiveModule }) {
                 </li>
               )}
             </ul>
+            <AiReport
+              endpoint="/api/assistant/report/traffic"
+              payload={{ hour, restrictions }}
+            />
           </section>
         )}
 
@@ -598,6 +604,7 @@ function TrafficPage({ setActiveModule }) {
                       ENVIRONMENT_SCENARIO_KEY,
                       JSON.stringify({ hour, restrictions }),
                     )
+                    sessionStorage.setItem(ENVIRONMENT_FOCUS_KEY, '1')
                     setActiveModule('environment')
                   }}
                 >

@@ -274,7 +274,7 @@ uvicorn main:app --port 8000
 
 **3. Backend**
 
-Create `backend/.env`:
+Create the single `.env` in the repository root (copy `.env.example`; it is shared by Compose, the backend and Vite):
 
 ```env
 PORT=5000
@@ -285,6 +285,7 @@ DB_PASSWORD=postgres
 DB_NAME=urban_digital_twin
 MAPTILER_API_KEY=your_key
 AI_SERVICE_URL=http://localhost:8000
+VITE_MAPTILER_KEY=your_key
 ```
 
 ```bash
@@ -301,7 +302,7 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-The frontend uses `http://localhost:5000` as the API by default; override it with `VITE_API_URL` (in `frontend/.env`).
+The frontend uses `http://localhost:5000` as the API by default; override it with `VITE_API_URL` (in the root `.env`; Vite reads it through `envDir: '..'`).
 
 ## Environment variables
 
@@ -312,6 +313,10 @@ The frontend uses `http://localhost:5000` as the API by default; override it wit
 | `DB_HOST` / `DB_PORT` | backend | `db` / `5432` (Docker) | PostgreSQL connection |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | backend, db | `postgres` / `postgres` / `urban_digital_twin` | Database credentials; in Compose they can be overridden from a root `.env` |
 | `MAPTILER_API_KEY` | backend (geocoding script) | - | MapTiler key used for geocoding |
+| `GEMINI_API_KEY` | AI | - | Optional; enables AI-written reports (Google Gemini). Without it the UI shows that the AI report is not available |
+| `ASSISTANT_MODEL` | AI | `gemini-3.5-flash-lite` | Gemini model used for reports |
+| `ASSISTANT_BASE_URL` / `ASSISTANT_TIMEOUT_S` / `ASSISTANT_MAX_TOKENS` / `ASSISTANT_CACHE_SIZE` | AI | Gemini v1beta URL / `20` / `800` / `64` | Report client tuning |
+| `ASSISTANT_RATE_LIMIT` / `ASSISTANT_REPORT_RATE_LIMIT` / `ASSISTANT_RATE_WINDOW_MS` / `ASSISTANT_PROXY_TIMEOUT_MS` | backend | `60` / `10` / `60000` / `30000` | Rate limits and proxy timeout for `/api/assistant/*` |
 | `TOMTOM_API_KEY` | backend | - | Optional; enables Live traffic mode (TomTom Traffic Flow tiles) |
 | `ENV_PROVIDER_TIMEOUT_MS` | backend | `40000` | Timeout for Open-Meteo and Overpass requests |
 | `ENV_PROVIDER_CACHE_MS` | backend | `1800000` | Air-quality/weather memory-cache lifetime |
@@ -333,6 +338,9 @@ Risk Analysis uses the shared primary and secondary sidebar button styles for ru
 
 ### `GET /`
 Health check: `{ "message": "Urban Digital Twin API" }`.
+
+### AI reports (`/api/assistant`)
+Optional explanatory reports for the Risk, Traffic and Environmental Monitoring panels, written by Google Gemini when `GEMINI_API_KEY` is set. `GET /api/assistant/status` returns `{ "available": bool }` (the UI shows "AI report not available right now" instead of the button when false). `POST /api/assistant/report/{earthquake|traffic|environment}` takes the same inputs as the module simulation plus `lang` (`ro`/`en`) and returns `{ source: "ai"|"template", reason?, lang, model, headline, summary, findings, recommendations, caveats, generatedAt }`. The model never computes numbers: every value comes from the simulation and a number guard rejects text with unknown numbers, falling back to a template report (`source: "template"`). Caveats are added by code: traffic is **modelled, not real-time**, dispersion is screening-level, and the seismic model is a simplified heuristic. Without a key the endpoints return `503 { "error": "assistant_unavailable" }`.
 
 ### `GET /api/risk-buildings`
 Returns up to 5,000 buildings that have coordinates:

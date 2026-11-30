@@ -1,7 +1,8 @@
 const axios = require('axios')
 const pool = require('../../config/db')
 const { formatGeocodeAddress } = require('../../services/address')
-require('dotenv').config()
+const path = require('path')
+require('dotenv').config({ path: path.join(__dirname, '..', '..', '..', '.env') })
 
 const MAPTILER_API_KEY = process.env.MAPTILER_API_KEY
 // keys restricted to allowed origins reject requests without an Origin header

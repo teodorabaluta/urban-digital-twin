@@ -1,6 +1,7 @@
 const express = require('express')
 const cors = require('cors')
-require('dotenv').config()
+const path = require('path')
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') })
 
 const riskZonesRoutes = require('./routes/riskZones')
 const analyticsRoutes = require('./routes/analytics')
@@ -8,6 +9,7 @@ const simulationsRoutes = require('./routes/simulations')
 const trafficRoutes = require('./routes/traffic')
 const environmentRoutes = require('./routes/environment')
 const emergencyRoutes = require('./routes/emergency')
+const assistantRoutes = require('./routes/assistant')
 
 const app = express()
 
@@ -37,6 +39,7 @@ app.use('/api/simulations', simulationsRoutes)
 app.use('/api/traffic', trafficRoutes)
 app.use('/api/environment', environmentRoutes)
 app.use('/api/emergency', emergencyRoutes)
+app.use('/api/assistant', assistantRoutes)
 app.use('/api', analyticsRoutes)
 
 const PORT = process.env.PORT || 5000

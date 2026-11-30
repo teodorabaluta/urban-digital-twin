@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchJson } from '../api'
+import AiReport from './AiReport'
 import { useLanguage } from '../languages/LanguageContext'
 import {
   aqiCategory,
@@ -19,6 +20,7 @@ import ResizableSidebar from './ResizableSidebar'
 import DataProvenance from './DataProvenance'
 
 const SCENARIO_KEY = 'urbanflowEnvironmentScenario'
+const FOCUS_KEY = 'urbanflowEnvironmentFocusImpact'
 const EMPTY = { cells: [], times: [] }
 const POLLUTANTS = [
   'pm2_5',
@@ -44,7 +46,12 @@ const LAYERS = ['air', 'pollution', 'temperature', 'green']
 
 function EnvironmentPage({ setActiveModule }) {
   const { lang, t } = useLanguage()
-  const [layer, setLayer] = useState('air')
+  // Set by the Traffic "environment impact" button: open the pollution layer on the impact panel
+  const [focusImpact] = useState(
+    () => sessionStorage.getItem(FOCUS_KEY) === '1',
+  )
+  const impactRef = useRef(null)
+  const [layer, setLayer] = useState(focusImpact ? 'pollution' : 'air')
   const [air, setAir] = useState(EMPTY)
   const [weather, setWeather] = useState(EMPTY)
   const [greens, setGreens] = useState(null)
@@ -71,7 +78,23 @@ function EnvironmentPage({ setActiveModule }) {
     }
   })
   const [simulation, setSimulation] = useState(null)
+  const [simulationRequest, setSimulationRequest] = useState(null)
   const [simulationStatus, setSimulationStatus] = useState('idle')
+
+  const [flash, setFlash] = useState(false)
+
+  useEffect(() => {
+    if (!focusImpact) return
+    sessionStorage.removeItem(FOCUS_KEY)
+    impactRef.current?.scrollIntoView({ block: 'start' })
+    // Start the blink after the scroll so it is visible
+    const start = setTimeout(() => setFlash(true), 300)
+    const stop = setTimeout(() => setFlash(false), 3500)
+    return () => {
+      clearTimeout(start)
+      clearTimeout(stop)
+    }
+  }, [focusImpact])
 
   useEffect(() => {
     let active = true
@@ -150,17 +173,19 @@ function EnvironmentPage({ setActiveModule }) {
             PM10: cellValue(cell, 'pm10', airHourIndex),
           },
         }))
+        const request = {
+          hour: activeScenario?.hour ?? 8,
+          restrictions: activeScenario?.restrictions ?? [],
+          wind,
+          background,
+        }
         const result = await fetchJson('/api/environment/simulate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            hour: activeScenario?.hour ?? 8,
-            restrictions: activeScenario?.restrictions ?? [],
-            wind,
-            background,
-          }),
+          body: JSON.stringify(request),
         })
         setSimulation(result)
+        setSimulationRequest(request)
         setSimulationStatus('ready')
       } catch (error) {
         console.error('Environmental simulation failed:', error)
@@ -719,7 +744,10 @@ function EnvironmentPage({ setActiveModule }) {
           )}
         </section>
         {layer === 'pollution' && (
-          <section className="panel environment-simulation-panel">
+          <section
+            ref={impactRef}
+            className={`panel environment-simulation-panel${flash ? ' impact-flash' : ''}`}
+          >
             <h2>{t('environment.impactTitle')}</h2>
             {scenario ? (
               <>
@@ -793,6 +821,12 @@ function EnvironmentPage({ setActiveModule }) {
                       <p>{t('environment.fleetAssumption')}</p>
                       <p>{t('environment.modelLimitations')}</p>
                     </details>
+                    {simulationRequest && (
+                      <AiReport
+                        endpoint="/api/assistant/report/environment"
+                        payload={simulationRequest}
+                      />
+                    )}
                   </>
                 )}
                 <button

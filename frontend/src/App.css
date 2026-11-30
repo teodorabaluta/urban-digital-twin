@@ -957,6 +957,64 @@ body.resizing-sidebar {
   margin-bottom: 6px;
 }
 
+.ai-report {
+  margin-top: 12px;
+}
+
+.ai-report-card {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ai-report-card h4 {
+  margin: 10px 0 6px;
+  font-size: 14px;
+}
+
+.ai-report-card h5 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.ai-report-card p {
+  margin: 6px 0;
+}
+
+.ai-report-card ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.ai-report-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.ai-report-badge.template {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.ai-report-unavailable {
+  margin-top: 12px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.ai-report-outdated {
+  color: #fbbf24;
+}
+
 .building-popup {
   max-width: 260px;
   color: #0f172a;
@@ -1713,4 +1771,22 @@ body.resizing-sidebar {
   height: 48px;
   font-size: 24px;
   border-width: 3px;
+}
+
+.panel.impact-flash {
+  animation: impact-flash 0.9s ease-in-out 3;
+}
+
+@keyframes impact-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    outline: 3px solid rgba(37, 99, 235, 0);
+    background-color: inherit;
+  }
+  50% {
+    box-shadow: 0 0 24px 6px rgba(37, 99, 235, 0.7);
+    outline: 3px solid rgba(37, 99, 235, 1);
+    background-color: rgba(37, 99, 235, 0.14);
+  }
 }

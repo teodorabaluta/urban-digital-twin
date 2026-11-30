@@ -20,6 +20,7 @@ ai/
 ├── traffic/           # OSM network, baseline, graph and restrictions
 ├── environment/       # emissions, dispersion and EEA observations
 ├── emergency/         # directed accessibility and clipped hex grids
+├── assistant/         # Gemini-written reports (facts, guard, report, templates, routes)
 └── requirements.txt
 ```
 
@@ -35,6 +36,10 @@ ai/
 | GET | `/environment/stations` | Recent provisional EEA station observations, when available |
 | POST | `/emergency/routes` | Directed routes from the existing road graph for a destination |
 | POST | `/emergency/vulnerability` | Calculate hospital and fire station accessibility for the clipped hex grid |
+| GET | `/assistant/status` | `{ "available": bool }`: true when `GEMINI_API_KEY` is set |
+| POST | `/assistant/report/earthquake` | Body of `/simulate/earthquake`; explanatory report |
+| POST | `/assistant/report/traffic` | Body `{ hour, restrictions, lang }`; explanatory report |
+| POST | `/assistant/report/environment` | Body of `/environment/simulate` plus `lang`; explanatory report |
 
 Interactive docs (when running the AI service locally): `http://localhost:8000/docs`. In Docker the service is **not published on the host**; only the backend reaches it at `http://ai:8000`.
 
@@ -135,6 +140,17 @@ Run the AI unit tests from the repository root:
 ```bash
 python -m unittest discover ai -v
 ```
+
+## AI reports (`assistant/`)
+
+The LLM (Google Gemini) **never computes numbers**. The report endpoints re-run the existing simulation (`simulate_earthquake`, `simulate_traffic`, `simulate_environment`), and `facts.py` turns the result into a flat digest of stable keys with every value, delta and percentage computed in Python. The model only phrases that digest through a forced function call (`submit_report`).
+
+- `llm.py`: `LLMClient` protocol, `GeminiLLM` (REST, no extra dependency), `FakeLLM` (queued canned responses, used by every test) and `AssistantUnavailable` (missing key, timeout, API error).
+- `guard.py`: extracts every number and street/sector name from the text and checks them against the facts (rounding tolerance). On failure the model is retried once with the offending values, then the report falls back to `templates.py` (`source: "template"` plus `reason`; seismic reuses the existing assessment text).
+- `report.py`: fixed system prompt and per-module glossary, in-memory LRU cache (key = facts, lang, module, model; only AI reports), and mandatory caveats appended in code (seismic: simplified heuristic; traffic: modelled, not real-time; environment: modelled traffic and screening-level dispersion).
+- Response: `{ source: "ai"|"template", reason?, lang, model, headline, summary, findings, recommendations, caveats, generatedAt }`. Without a key the report endpoints return `503 { detail: { error: "assistant_unavailable" } }`; nothing else changes.
+- Config (env): `GEMINI_API_KEY`, `ASSISTANT_MODEL` (default `gemini-3.5-flash-lite`), `ASSISTANT_BASE_URL`, `ASSISTANT_TIMEOUT_S` (20), `ASSISTANT_MAX_TOKENS` (800), `ASSISTANT_CACHE_SIZE` (64).
+- Tests use `FakeLLM` only: no network and no key (`tests/assistant/`).
 
 ## Notes
 

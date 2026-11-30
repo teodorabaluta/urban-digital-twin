@@ -20,6 +20,7 @@ backend/
 ├── routes/
 │   ├── riskZones.js              # GET /api/risk-buildings
 │   ├── simulations.js            # POST /api/simulations/earthquake
+│   ├── assistant.js              # /api/assistant: status and AI report proxy (rate limited)
 │   └── analytics.js              # GET /api/epicenters, POST /api/risk-stats (proxy to AI)
 ├── services/
 │   ├── aiClient.js               # HTTP client for the AI service
@@ -39,6 +40,12 @@ backend/
 | GET | `/api/epicenters` | Epicenter list, proxied from the AI service |
 | POST | `/api/risk-stats` | Body `{ risk_classes: [...] }`; risk-class distribution computed by the AI service |
 | POST | `/api/simulations/earthquake` | Body `{ magnitude (1-15), epicenter: "vrancea" \| "bucharest" }` |
+| GET | `/api/assistant/status` | `{ available }`: whether AI reports are enabled (a `GEMINI_API_KEY` is set) |
+| POST | `/api/assistant/report/earthquake` | Body `{ magnitude, epicenter, lang }` |
+| POST | `/api/assistant/report/traffic` | Body `{ hour, restrictions, lang }` |
+| POST | `/api/assistant/report/environment` | Body as `/api/environment/simulate` plus `lang` |
+
+Report routes validate the input (`lang` is `ro` or `en`), proxy to the AI service and add no calculation. A missing key, an AI timeout (`ASSISTANT_PROXY_TIMEOUT_MS`) or an AI 503 returns `503 { error: "assistant_unavailable" }`; other AI failures return `502`. The source (`ai`/`template`) is logged for each report. All `/api/assistant/*` routes are rate limited (`ASSISTANT_RATE_LIMIT`, report routes `ASSISTANT_REPORT_RATE_LIMIT`, window `ASSISTANT_RATE_WINDOW_MS`). The wind/background validation of `/api/environment/simulate` is shared through `services/environmentInput.js`.
 
 Errors:
 
@@ -65,7 +72,7 @@ The backend contains no impact logic; change it in `ai/seismic/impact.py`.
 | `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` | Allowed browser origins |
 | `MAPTILER_API_KEY` | - | Only for the geocoding script |
 
-Local `backend/.env` example:
+Local run: the backend reads the single root `.env` (`../.env`). Example:
 
 ```env
 PORT=5000

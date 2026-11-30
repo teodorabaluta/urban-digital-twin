@@ -45,7 +45,7 @@ cd backend && npm test                    # backend utility tests
 cd frontend && npm test                   # frontend flow tests
 ```
 
-Tests live under service-local flow folders: `ai/tests/{traffic,environment}`, `backend/tests/{address,environment}`, and `frontend/tests/{routing,environment}`. Run AI tests with `python -m unittest discover ai -v`, and Node tests with `npm test` from the corresponding service directory. Validate frontend changes with `npm run format`, `npm run lint` and `npm run build`, then `docker compose build`.
+Tests live under service-local flow folders: `ai/tests/{traffic,environment,assistant}`, `backend/tests/{address,environment,assistant}`, and `frontend/tests/{routing,environment}`. Run AI tests with `python -m unittest discover ai -v`, and Node tests with `npm test` from the corresponding service directory. Validate frontend changes with `npm run format`, `npm run lint` and `npm run build`, then `docker compose build`.
 
 ## Conventions
 
@@ -54,7 +54,8 @@ Tests live under service-local flow folders: `ai/tests/{traffic,environment}`, `
 - Changing impact logic: edit `ai/seismic/impact.py` only. Keep the response shape (`summary`, `assessment`, `buildings`) stable, since the frontend consumes it; `Math.round` semantics are reproduced by `js_round`.
 - Each service has its own `docker/Dockerfile`; the build context is the service folder. Do not add `docker` to a `.dockerignore`.
 - The frontend API URL comes from `VITE_API_URL` (build time), default `http://localhost:5000`. Do not hardcode URLs.
-- Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`, `TOMTOM_API_KEY`, environmental provider cache/timeouts). Never commit `.env` files, keys or passwords.
+- Configuration is read from environment variables (`DB_*`, `PORT`, `MAPTILER_API_KEY`, `TOMTOM_API_KEY`, environmental provider cache/timeouts). Never commit `.env` files, keys or passwords. There is a single git-ignored `.env` in the repository root, shared by Compose, the backend (`dotenv` loads `../.env`) and Vite (`envDir: '..'`); do not create `backend/.env` or `frontend/.env`.
+- AI reports (`ai/assistant/`, Gemini): **the LLM never computes numbers**. All values, deltas and percentages are computed in Python (`facts.py`) and passed as a facts digest; `guard.py` rejects unknown numbers/names and falls back to a template (`source: "template"`). Caveats are appended in code, never by the model. The backend only validates, rate-limits and proxies via `services/aiClient.js`; the frontend (`components/AiReport.jsx`) renders the report and shows "not available right now" instead of the button when `/api/assistant/status` is unavailable. Config only through `GEMINI_API_KEY`/`ASSISTANT_*` env vars; the app must work unchanged without a key. Tests use `FakeLLM` (no network, no key). Simulated traffic is modelled, not real-time: say so in UI and docs.
 - SQL queries use parameters (`$1`, ...) for any user-supplied value.
 - Keep changes small and targeted; do not reformat untouched files.
 - Geocoding queries are normalized in `backend/services/address.js`; MapTiler requests must be limited to Romania/Bucharest and results must pass the existing Bucharest coordinate bounds.
