@@ -64,6 +64,8 @@ Traffic emissions use `E = Q × L × EF(v)`: existing modeled road flow `Q` (veh
 
 Traffic scenarios are recalculated by the AI graph simulator before baseline and simulated road emissions are estimated. For PM2.5 and PM10 only, incremental concentration changes are estimated at CAMS grid points with a steady Gaussian screening plume, neutral stability, simplified urban dispersion coefficients, wind speed/direction and a near-ground release at each modeled road's representative point. Only the traffic-emission difference is dispersed and added to the modeled Open-Meteo background, avoiding a second addition of baseline traffic. These are simulated screening estimates, not measurements or regulatory dispersion predictions. Street-canyon flow, terrain, chemistry, deposition and time-varying stability are omitted. NO2 chemistry is not modeled, so NOx emissions are shown without an NO2 concentration delta. Calm or missing wind leaves emissions available and concentration differences unavailable.
 
+Confirmed traffic restrictions and the simulation hour survive navigation and reloads in the same browser tab. Traffic reloads the simulation when reopened. Pollution shows the impact panel and comparison controls only when a scenario with restrictions is active. **Reset comparison** clears the environmental comparison while preserving the traffic restrictions.
+
 Environmental sources: [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api), [Open-Meteo Weather](https://open-meteo.com/en/docs), [EEA Air Quality Download Service](https://www.eea.europa.eu/en/datahub/datahubitem-view/778ef9f5-6293-4846-badd-56a29c70880d), [EMEP/EEA Guidebook](https://www.eea.europa.eu/en/analysis/publications/emep-eea-guidebook-2023), and [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Flow diagrams
@@ -316,6 +318,8 @@ The versioned root `.env.local` contains shared public settings. The local backe
 | `ENV_PROVIDER_CACHE_MS` | backend | `1800000` | Air-quality/weather memory-cache lifetime |
 | `ENV_GREEN_CACHE_MS` | backend | `21600000` | OSM green-space memory-cache lifetime |
 | `EEA_STATIONS_CACHE_SECONDS` | AI | `1800` | EEA station-result cache lifetime |
+| `FORECAST_MODEL_DIR` | AI and offline training | `/models` in Compose, `../models` when training from `ai/` | Directory for the validation manifest and quantile artifacts |
+| `FORECAST_DATA_DIR` / `FORECAST_GATE_MARGIN` | Offline forecast tools | `forecast-data` / `0.10` | Local Parquet directory and minimum holdout MAE reduction |
 | `CORS_ORIGINS` | backend | `http://localhost:8080,http://localhost:5173` | Comma-separated origins allowed to call the API |
 | `MAPTILER_ORIGIN` | backend (geocoding script) | `http://localhost:8080` | `Origin` header sent when geocoding, for keys restricted by origin |
 | `VITE_API_URL` | frontend (build time) | `http://localhost:5000` | API URL, baked into the bundle at build time |
@@ -375,6 +379,26 @@ Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (
 
 ### Environmental Monitoring
 
+The optional PM background forecast applies an hourly citywide correction to the CAMS dispersion background. The Pollution Concentration panel selects the ML background when a validated or explicitly published experimental model supplies a correction. Users can switch to raw CAMS. Metadata shows the version, training date, and 24-hour holdout MAE against CAMS. The panel labels experimental results and explains why raw CAMS is used when an hourly correction is unavailable. The traffic emission and Gaussian dispersion models stay deterministic. [Collection and retraining](ai/README.md#pm-background-forecast)
+
+Environmental Monitoring opens on PM2.5 concentration and selects the first available ML-corrected forecast hour. Selecting another day or hour keeps that selection and uses the CAMS background if there is no ML correction for it. The initial PM map checks for a correction before falling back to raw CAMS.
+
+ML inference looks back up to seven days for eligible EEA observations. When the provider returns no eligible records or the required forecast inputs do not align, the map uses CAMS raw and explains that the correction is unavailable. New eligible inputs can restore the correction without retraining.
+
+```mermaid
+flowchart LR
+  O[As-issued Open-Meteo snapshots] --> D[UTC station dataset]
+  E[Hourly EEA observations] --> D
+  D --> T[Time-ordered training and validation]
+  T --> M[Trusted artifacts and holdout gate]
+  C[Cached CAMS and weather] --> F[Forecast endpoint]
+  M --> F
+  F --> S[Optional corrected background]
+  C --> R[Raw CAMS background]
+  S --> G[Existing deterministic dispersion]
+  R --> G
+```
+
 The Environment sidebar uses the same map-layer buttons, indicator cards and legend styles as the other modules. Select a forecast day in the sidebar and use the timeline slider to choose an hour available on that day. Labels use the selected UI language and times follow the Bucharest forecast. To verify the Pollution layer, open it after the environmental simulation loads, then switch between Concentration and Traffic Emissions. The map displays the corresponding modeled concentrations or road emissions.
 
 The Temperature layer renders a smooth, feathered overlay over Bucharest using inverse-distance interpolation of Open-Meteo forecasts. Shading is strongest near forecast points and more transparent between them. The legend shows the minimum and maximum provider forecasts for the selected hour, and the map markers display each forecast in °C. Selecting a shaded area opens the nearest forecast point's hourly details.
@@ -383,7 +407,7 @@ Air Quality and Pollution in Concentration mode use the same feathered overlay a
 
 Below the Air Quality and Pollution Concentration legends, the minimum and maximum summarize the Bucharest forecast points for the selected hour, pollutant, and comparison view.
 
-The Air Quality overlay blends the AQI colors between category midpoints. The legend retains the categorical thresholds.
+The Air Quality overlay blends the AQI colors between category midpoints. Good uses a deeper blue and Fair uses a lighter blue on the map and in the legend. The legend retains the categorical thresholds.
 
 In Green Spaces, choosing a sector updates the mapped area, coverage, and counts to that sector. Choosing all sectors shows the city summary and sector breakdown. The category filter controls the map overlay.
 
@@ -392,6 +416,10 @@ In Green Spaces, choosing a sector updates the mapped area, coverage, and counts
 - `GET /api/environment/stations`: recent EEA E2a measurement features; unavailable provider data returns an empty collection.
 - `POST /api/environment/simulate`: `{ "hour": 8, "restrictions": [], "wind": { "speedKmh": 12, "directionDeg": 230 }, "background": [{ "lat": 44.4, "lon": 26.1, "background": { "PM2.5": 10, "PM10": 20 } }] }`; returns baseline/simulated road emissions, network metrics and wind-dispersed PM2.5/PM10 deltas on the CAMS grid when meteorology allows.
 - From Traffic Intelligence, **Analyze environmental impact** passes the active traffic scenario to this endpoint. See the feature methodology and limitations above; EEA E2a station data are measured submissions but provisional, while Open-Meteo/CAMS and all traffic-derived estimates are modeled.
+- The offline PM background trainer fetches missing archived forecast runs and EEA observations on demand for a selected date range. The `--experimental` flag explicitly permits publication if the model fails chronological validation. [Archive setup and training](ai/README.md#pm-background-forecast)
+- The training script displays MAE, RMSE, R² and mean bias error against observed EEA values at the 24-hour horizon. The JSON report includes metrics for every evaluated horizon.
+
+**CAMS data attribution.** Copernicus Atmosphere Monitoring Service (CAMS) European Air Quality Forecasts, [DOI 10.24381/a4005cee](https://doi.org/10.24381/a4005cee), licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). UrbanFlow processes the original forecasts and may correct them with its machine learning models. The resulting predictions are independent estimates and are not official Copernicus forecasts.
 - Tests are grouped by flow inside each service: `ai/tests/traffic`, `ai/tests/environment`, `backend/tests/address`, `backend/tests/environment`, and `frontend/tests/{routing,environment}`. Run `python -m unittest discover ai -v` from the repository root and `npm test` from `backend/` or `frontend/`.
 
 ### Emergency Management

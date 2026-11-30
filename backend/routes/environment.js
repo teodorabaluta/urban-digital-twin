@@ -35,6 +35,26 @@ router.get('/air-quality', (_req, res) => sendProvider(res, getAirQuality))
 router.get('/pollution', (_req, res) => sendProvider(res, getAirQuality))
 router.get('/temperature', (_req, res) => sendProvider(res, getTemperature))
 
+router.get('/forecast', async (req, res) => {
+  const hours = req.query.hours === undefined ? 48 : Number(req.query.hours)
+  if (!Number.isInteger(hours) || hours < 1 || hours > 48) {
+    return res.status(400).json({ error: 'hours must be between 1 and 48.' })
+  }
+  try {
+    const [air, weather] = await Promise.all([getAirQuality(), getTemperature()])
+    const cells = (feed) => feed.cells.map((cell) => ({ ...cell, utcOffsetSeconds: feed.utcOffsetSeconds }))
+    const result = await postAi('/environment/forecast', {
+      hours, cams: cells(air), weather: cells(weather),
+      issuedAt: [air.fetchedAt, weather.fetchedAt].sort().at(-1),
+    }, { signal: AbortSignal.timeout(45_000) })
+    res.set('Cache-Control', 'private, max-age=60')
+    res.json({ ...result, camsFetchedAt: air.fetchedAt })
+  } catch (error) {
+    console.error('Environmental forecast error:', error.message)
+    res.status(502).json({ error: 'Environmental forecast is temporarily unavailable.' })
+  }
+})
+
 router.get('/green-spaces', (req, res) => sendProvider(res, () => {
   const category = req.query.category ? String(req.query.category) : undefined
   const sector = req.query.sector ? String(req.query.sector) : undefined

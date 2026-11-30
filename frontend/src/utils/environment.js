@@ -1,11 +1,48 @@
 export const AQI_STEPS = [
-  { max: 20, key: 'good', color: '#38a169' },
-  { max: 40, key: 'fair', color: '#a3c644' },
+  { max: 20, key: 'good', color: '#2563eb' },
+  { max: 40, key: 'fair', color: '#60a5fa' },
   { max: 60, key: 'moderate', color: '#f4d03f' },
   { max: 80, key: 'poor', color: '#ed8936' },
   { max: 100, key: 'veryPoor', color: '#e53e3e' },
   { max: Infinity, key: 'extremelyPoor', color: '#805ad5' },
 ]
+
+export function canUseMlBackground(forecast, camsFetchedAt) {
+  return (
+    forecast?.source === 'ml' &&
+    (forecast.model?.passedGate === true ||
+      forecast.model?.experimental === true) &&
+    forecast.camsFetchedAt === camsFetchedAt
+  )
+}
+
+export function preferredForecastTime(times, requestedTime, correction) {
+  return (
+    requestedTime || times.find((time) => correction?.[time]) || times[0] || ''
+  )
+}
+
+export function pmForecastValue(value, pollutant, offsets) {
+  const delta = offsets?.[pollutant]?.p50
+  return value === null || !Number.isFinite(delta)
+    ? value
+    : Math.max(0, value + delta)
+}
+
+export function dispersionBackground(cells, hourIndex, offsets) {
+  return cells.map((cell) => {
+    const corrected = (variable, pollutant) =>
+      pmForecastValue(cellValue(cell, variable, hourIndex), pollutant, offsets)
+    return {
+      lat: cell.lat,
+      lon: cell.lon,
+      background: {
+        'PM2.5': corrected('pm2_5', 'PM2.5'),
+        PM10: corrected('pm10', 'PM10'),
+      },
+    }
+  })
+}
 
 export const POLLUTANT_STOPS = {
   pm2_5: [0, 5, 15, 25, 50, 100],
@@ -49,15 +86,32 @@ export function temperatureScale(weather, hourIndex) {
   ]
 }
 
-export function concentrationGrid(air, pollutant, hourIndex, dispersion, view) {
+export function concentrationGrid(
+  air,
+  pollutant,
+  hourIndex,
+  dispersion,
+  view,
+  offsets,
+) {
   const { features } = gridGeoJson(air, pollutant, hourIndex)
-  if (!dispersion?.available || !['pm2_5', 'pm10'].includes(pollutant)) {
-    return features
-  }
+  if (!['pm2_5', 'pm10'].includes(pollutant)) return features
+  const metric = pollutant === 'pm10' ? 'PM10' : 'PM2.5'
+  const offset = offsets?.[metric]?.p50
+  const background = (feature) =>
+    Number.isFinite(offset)
+      ? {
+          ...feature,
+          properties: {
+            ...feature.properties,
+            value: pmForecastValue(feature.properties.value, metric, offsets),
+          },
+        }
+      : feature
+  if (!dispersion?.available) return features.map(background)
   const cells = new Map(
     (dispersion.cells ?? []).map((cell) => [`${cell.lat},${cell.lon}`, cell]),
   )
-  const metric = pollutant === 'pm10' ? 'PM10' : 'PM2.5'
   const field = {
     before: 'beforeUgM3',
     after: 'afterUgM3',
@@ -69,7 +123,7 @@ export function concentrationGrid(air, pollutant, hourIndex, dispersion, view) {
     if (Number.isFinite(value)) {
       return [{ ...feature, properties: { lat, lon, value } }]
     }
-    return view === 'difference' ? [] : [feature]
+    return view === 'difference' ? [] : [background(feature)]
   })
 }
 

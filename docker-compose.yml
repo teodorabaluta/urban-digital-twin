@@ -61,11 +61,13 @@ services:
       - "8000"
     environment:
       ROADS_PATH: /data/roads.json
+      FORECAST_MODEL_DIR: ${FORECAST_MODEL_DIR:-/models}
       EEA_STATIONS_CACHE_SECONDS: ${EEA_STATIONS_CACHE_SECONDS:-1800}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
     volumes:
       - ./data:/data:ro
+      - ./models:/models:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]

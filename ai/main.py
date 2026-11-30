@@ -13,6 +13,7 @@ from environment.model import simulate_environment
 from environment.eea_stations import get_station_data
 from emergency.routing import intervention_routes
 from emergency.vulnerability import vulnerability
+from forecast.model import load_model, predict as predict_forecast
 
 app = FastAPI(title="Urban Digital Twin AI", version="1.2.0")
 app.include_router(assistant_router)
@@ -95,6 +96,13 @@ class EnvironmentRequest(BaseModel):
     background: list[dict[str, Any]] | None = None
 
 
+class ForecastRequest(BaseModel):
+    hours: int = Field(default=48, ge=1, le=48)
+    cams: list[dict[str, Any]] = Field(max_length=64)
+    weather: list[dict[str, Any]] = Field(max_length=64)
+    issuedAt: str | None = None
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -163,6 +171,14 @@ def environment_simulation(request: EnvironmentRequest):
 @app.get("/environment/stations")
 def environment_stations():
     return get_station_data()
+
+
+@app.post("/environment/forecast")
+def environment_forecast(request: ForecastRequest):
+    artifact = load_model()
+    history = get_station_data(include_history=True).get("history", []) if artifact else []
+    return predict_forecast(request.cams, request.weather, history, request.hours,
+                            issued_at=request.issuedAt, artifact=artifact)
 
 
 @app.post("/emergency/routes")

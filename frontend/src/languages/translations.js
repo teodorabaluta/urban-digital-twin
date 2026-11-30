@@ -91,6 +91,19 @@ export const translations = {
       observationTime: 'Observation time',
       latestObservation: 'Latest observation',
       forecastTime: 'Forecast time',
+      mlBackgroundSource: 'Open-Meteo/CAMS and EEA observations',
+      camsDataset: 'CAMS dataset',
+      camsDatasetName:
+        'Copernicus Atmosphere Monitoring Service (CAMS) European Air Quality Forecasts',
+      licence: 'Licence',
+      dataProcessing: 'Data processing',
+      camsProcessing:
+        'UrbanFlow processes the original CAMS forecasts and may correct them with its machine learning models. The resulting predictions are independent estimates and are not official Copernicus forecasts.',
+      mlBackgroundType: 'Model-corrected background forecast',
+      forecastModelVersion: 'Model version',
+      forecastTrainedThrough: 'Trained through',
+      forecastMaePm25: 'PM2.5 MAE at 24 h',
+      forecastMaePm10: 'PM10 MAE at 24 h',
       fetchedAt: 'Retrieved on',
       scenarioHour: 'Scenario hour',
       technicalAssessment: 'Technical assessment classification',
@@ -287,6 +300,26 @@ export const translations = {
       time: 'Time ({value})',
       forecastDay: 'Forecast day',
       layerPollution: 'Pollution',
+      backgroundSource: 'Simulation background',
+      backgroundCams: 'Raw CAMS',
+      backgroundMl: 'ML-corrected CAMS',
+      backgroundExperimental: 'ML-corrected CAMS (experimental)',
+      backgroundExperimentalNote:
+        'This model fell short of the validation threshold against raw CAMS. See Data sources for the measured errors.',
+      backgroundCamsActive: 'Active background: raw CAMS forecast.',
+      backgroundChecking: 'Checking whether ML correction is available.',
+      backgroundNoModel:
+        'No validated ML model is available. Training and validation require enough historical forecast and observation data.',
+      backgroundInsufficientInputs:
+        'The model has insufficient recent observations or matching forecast data to apply a correction.',
+      backgroundServiceError: 'The ML forecast service encountered an error.',
+      backgroundUnavailable:
+        'An ML correction is unavailable for the current forecast.',
+      backgroundCityLimit:
+        'Hourly corrections are uniform across the city and use provisional EEA observations.',
+      backgroundHourFallback:
+        'Raw CAMS is used for this hour because the correction is unavailable.',
+      backgroundMae: 'Model {model} · CAMS {cams} µg/m³',
       layerTemperature: 'Temperature',
       layerGreen: 'Green spaces',
       cityAqi: 'European AQI',
@@ -547,6 +580,19 @@ export const translations = {
       observationTime: 'Ora observației',
       latestObservation: 'Cea mai recentă observație',
       forecastTime: 'Ora prognozei',
+      mlBackgroundSource: 'Open-Meteo/CAMS și observații EEA',
+      camsDataset: 'Set de date CAMS',
+      camsDatasetName:
+        'Prognoze europene de calitate a aerului ale Copernicus Atmosphere Monitoring Service (CAMS)',
+      licence: 'Licență',
+      dataProcessing: 'Prelucrarea datelor',
+      camsProcessing:
+        'UrbanFlow prelucrează prognozele CAMS originale și le poate corecta cu propriile modele de învățare automată. Rezultatele sunt estimări independente, fără statut de prognoze oficiale Copernicus.',
+      mlBackgroundType: 'Prognoză de fond corectată cu un model',
+      forecastModelVersion: 'Versiunea modelului',
+      forecastTrainedThrough: 'Antrenat cu date până la',
+      forecastMaePm25: 'Eroare medie PM2.5 la 24 h',
+      forecastMaePm10: 'Eroare medie PM10 la 24 h',
       fetchedAt: 'Preluat la',
       scenarioHour: 'Ora scenariului',
       technicalAssessment: 'Încadrare din expertiză tehnică',
@@ -745,6 +791,26 @@ export const translations = {
       time: 'Timp ({value})',
       forecastDay: 'Ziua prognozei',
       layerPollution: 'Poluare',
+      backgroundSource: 'Fundalul simulării',
+      backgroundCams: 'CAMS brut',
+      backgroundMl: 'CAMS corectat ML',
+      backgroundExperimental: 'CAMS corectat ML (experimental)',
+      backgroundExperimentalNote:
+        'Modelul nu a atins pragul de validare față de CAMS brut. Erorile măsurate sunt în secțiunea de surse.',
+      backgroundCamsActive: 'Fundal activ: prognoza CAMS brută.',
+      backgroundChecking: 'Se verifică dacă este disponibilă corecția ML.',
+      backgroundNoModel:
+        'Nu este disponibil un model ML validat. Antrenarea și validarea necesită suficiente prognoze și observații istorice.',
+      backgroundInsufficientInputs:
+        'Modelul are prea puține observații recente sau date de prognoză compatibile pentru a aplica o corecție.',
+      backgroundServiceError: 'Serviciul de prognoză ML a întâmpinat o eroare.',
+      backgroundUnavailable:
+        'Corecția ML este indisponibilă pentru prognoza curentă.',
+      backgroundCityLimit:
+        'Corecția orară este uniformă în oraș și folosește observații EEA provizorii.',
+      backgroundHourFallback:
+        'Pentru această oră se folosește CAMS brut. Corecția este indisponibilă.',
+      backgroundMae: 'Model {model} · CAMS {cams} µg/m³',
       layerTemperature: 'Temperatură',
       layerGreen: 'Spații verzi',
       cityAqi: 'IAC european',

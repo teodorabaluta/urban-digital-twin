@@ -4,9 +4,12 @@ import AiReport from './AiReport'
 import { useLanguage } from '../languages/LanguageContext'
 import {
   CLOSED_COLOR,
+  ENVIRONMENT_FOCUS_KEY,
   IMPACT_COLORS,
   LEVEL_COLORS,
   LEVEL_KEYS,
+  readTrafficScenario,
+  saveTrafficScenario,
 } from '../utils/traffic'
 import LanguageSwitcher from './LanguageSwitcher'
 import TrafficMap from './TrafficMap'
@@ -14,19 +17,17 @@ import ResizableSidebar from './ResizableSidebar'
 import DataProvenance from './DataProvenance'
 
 const MAX_RESTRICTIONS = 20
-const ENVIRONMENT_SCENARIO_KEY = 'urbanflowEnvironmentScenario'
-const ENVIRONMENT_FOCUS_KEY = 'urbanflowEnvironmentFocusImpact'
 
 function TrafficPage({ setActiveModule }) {
   const { t } = useLanguage()
   const [roads, setRoads] = useState([])
   const [state, setState] = useState(null)
   const [status, setStatus] = useState('loading')
-  const [hour, setHour] = useState(8)
+  const [scenario, setScenario] = useState(() => readTrafficScenario())
+  const { hour, restrictions } = scenario
   const [view, setView] = useState('congestion')
   const [tool, setTool] = useState('none')
   const [radiusM, setRadiusM] = useState(600)
-  const [restrictions, setRestrictions] = useState([])
   const [pending, setPending] = useState(null)
   const [selection, setSelection] = useState([])
   const [focus, setFocus] = useState(null)
@@ -115,8 +116,16 @@ function TrafficPage({ setActiveModule }) {
     setSelection([])
   }
 
+  const updateScenario = (next) => {
+    setScenario(next)
+    saveTrafficScenario(next)
+  }
+
   const removeRestriction = (id) =>
-    setRestrictions((current) => current.filter((item) => item.id !== id))
+    updateScenario({
+      hour,
+      restrictions: restrictions.filter((item) => item.id !== id),
+    })
 
   const summary = state?.summary
   const baseline = state?.baseline
@@ -230,7 +239,9 @@ function TrafficPage({ setActiveModule }) {
                 max="23"
                 step="1"
                 value={hour}
-                onChange={(e) => setHour(Number(e.target.value))}
+                onChange={(e) =>
+                  updateScenario({ hour: Number(e.target.value), restrictions })
+                }
                 className="simulation-slider"
               />
 
@@ -525,26 +536,15 @@ function TrafficPage({ setActiveModule }) {
                   <button
                     className="sidebar-action sidebar-action-primary"
                     onClick={() => {
-                      setRestrictions((current) =>
-                        pending.editing
-                          ? current.map((item) =>
-                              item.id === pending.id
-                                ? Object.fromEntries(
-                                    Object.entries(pending).filter(
-                                      ([key]) => key !== 'editing',
-                                    ),
-                                  )
-                                : item,
+                      const { editing, ...restriction } = pending
+                      updateScenario({
+                        hour,
+                        restrictions: editing
+                          ? restrictions.map((item) =>
+                              item.id === restriction.id ? restriction : item,
                             )
-                          : [
-                              ...current,
-                              Object.fromEntries(
-                                Object.entries(pending).filter(
-                                  ([key]) => key !== 'editing',
-                                ),
-                              ),
-                            ],
-                      )
+                          : [...restrictions, restriction],
+                      })
                       setPending(null)
                       setTool('none')
                     }}
@@ -600,10 +600,7 @@ function TrafficPage({ setActiveModule }) {
                 <button
                   className="environment-primary-button traffic-environment-action"
                   onClick={() => {
-                    sessionStorage.setItem(
-                      ENVIRONMENT_SCENARIO_KEY,
-                      JSON.stringify({ hour, restrictions }),
-                    )
+                    saveTrafficScenario(scenario)
                     sessionStorage.setItem(ENVIRONMENT_FOCUS_KEY, '1')
                     setActiveModule('environment')
                   }}
@@ -613,7 +610,7 @@ function TrafficPage({ setActiveModule }) {
                 <button
                   className="reset-button"
                   onClick={() => {
-                    setRestrictions([])
+                    updateScenario({ hour, restrictions: [] })
                     setView('congestion')
                   }}
                 >

@@ -4,23 +4,30 @@ import AiReport from './AiReport'
 import { useLanguage } from '../languages/LanguageContext'
 import {
   aqiCategory,
+  canUseMlBackground,
   cellValue,
   concentrationGrid,
   concentrationColors,
+  dispersionBackground,
   AQI_STEPS,
   CONCENTRATION_DIFFERENCE_COLORS,
   gridGeoJson,
   greenSpaceStats,
   matchesGreenSector,
+  pmForecastValue,
+  preferredForecastTime,
   temperatureScale,
 } from '../utils/environment'
 import EnvironmentMap from './EnvironmentMap'
 import LanguageSwitcher from './LanguageSwitcher'
 import ResizableSidebar from './ResizableSidebar'
 import DataProvenance from './DataProvenance'
+import {
+  ENVIRONMENT_SCENARIO_KEY,
+  ENVIRONMENT_FOCUS_KEY,
+  readEnvironmentScenario,
+} from '../utils/traffic'
 
-const SCENARIO_KEY = 'urbanflowEnvironmentScenario'
-const FOCUS_KEY = 'urbanflowEnvironmentFocusImpact'
 const EMPTY = { cells: [], times: [] }
 const POLLUTANTS = [
   'pm2_5',
@@ -48,12 +55,14 @@ function EnvironmentPage({ setActiveModule }) {
   const { lang, t } = useLanguage()
   // Set by the Traffic "environment impact" button: open the pollution layer on the impact panel
   const [focusImpact] = useState(
-    () => sessionStorage.getItem(FOCUS_KEY) === '1',
+    () => sessionStorage.getItem(ENVIRONMENT_FOCUS_KEY) === '1',
   )
   const impactRef = useRef(null)
-  const [layer, setLayer] = useState(focusImpact ? 'pollution' : 'air')
+  const [layer, setLayer] = useState('pollution')
   const [air, setAir] = useState(EMPTY)
   const [weather, setWeather] = useState(EMPTY)
+  const [forecast, setForecast] = useState(null)
+  const [backgroundSource, setBackgroundSource] = useState('ml')
   const [greens, setGreens] = useState(null)
   const [stations, setStations] = useState(null)
   const [roads, setRoads] = useState([])
@@ -70,13 +79,7 @@ function EnvironmentPage({ setActiveModule }) {
   const [showTraffic, setShowTraffic] = useState(false)
   const [showStations, setShowStations] = useState(false)
   const [showStatistics, setShowStatistics] = useState(false)
-  const [scenario, setScenario] = useState(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(SCENARIO_KEY) || 'null')
-    } catch {
-      return null
-    }
-  })
+  const [scenario, setScenario] = useState(() => readEnvironmentScenario())
   const [simulation, setSimulation] = useState(null)
   const [simulationRequest, setSimulationRequest] = useState(null)
   const [simulationStatus, setSimulationStatus] = useState('idle')
@@ -85,7 +88,7 @@ function EnvironmentPage({ setActiveModule }) {
 
   useEffect(() => {
     if (!focusImpact) return
-    sessionStorage.removeItem(FOCUS_KEY)
+    sessionStorage.removeItem(ENVIRONMENT_FOCUS_KEY)
     impactRef.current?.scrollIntoView({ block: 'start' })
     // Start the blink after the scroll so it is visible
     const start = setTimeout(() => setFlash(true), 300)
@@ -134,20 +137,53 @@ function EnvironmentPage({ setActiveModule }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!air.fetchedAt) return
+    const controller = new AbortController()
+    fetchJson('/api/environment/forecast', { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setForecast(data)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setForecast({ fallbackReason: 'service_error' })
+      })
+    return () => controller.abort()
+  }, [air.fetchedAt])
+
   const currentTimes = layer === 'temperature' ? weather.times : air.times
+  const mlBackgroundAvailable = canUseMlBackground(forecast, air.fetchedAt)
+  const mlSelected = backgroundSource === 'ml'
+  const showPmForecast =
+    layer === 'pollution' &&
+    mode === 'concentration' &&
+    ['pm2_5', 'pm10'].includes(pollutant)
+  const forecastPending =
+    mlSelected && Boolean(air.fetchedAt) && forecast === null
+  const preferredTime = preferredForecastTime(
+    currentTimes,
+    requestedTime,
+    showPmForecast && mlBackgroundAvailable && mlSelected
+      ? forecast.correction
+      : undefined,
+  )
   const forecastDays = [
     ...new Set(currentTimes.map((time) => time.slice(0, 10))),
   ]
-  const requestedDay = requestedTime.slice(0, 10)
+  const requestedDay = preferredTime.slice(0, 10)
   const selectedDay = forecastDays.includes(requestedDay)
     ? requestedDay
     : forecastDays[0]
   const hours = currentTimes.filter((time) => time.slice(0, 10) === selectedDay)
-  const selectedHour = Math.max(0, hours.indexOf(requestedTime))
+  const selectedHour = Math.max(0, hours.indexOf(preferredTime))
   const currentHour = hours[selectedHour]
   const safeHourIndex = Math.max(0, currentTimes.indexOf(currentHour))
   const weatherHourIndex = Math.max(-1, weather.times.indexOf(currentHour))
   const airHourIndex = Math.max(-1, air.times.indexOf(currentHour))
+  const offsets =
+    mlBackgroundAvailable && mlSelected
+      ? forecast.correction?.[currentHour]
+      : undefined
   const currentWeather = weather.cells[0]
   const wind = useMemo(() => {
     const speed = cellValue(currentWeather, 'wind_speed_10m', weatherHourIndex)
@@ -162,20 +198,17 @@ function EnvironmentPage({ setActiveModule }) {
   }, [currentWeather, weatherHourIndex])
 
   const runImpact = useCallback(
-    async (activeScenario = scenario) => {
+    async (signal) => {
       setSimulationStatus('loading')
       try {
-        const background = air.cells.map((cell) => ({
-          lat: cell.lat,
-          lon: cell.lon,
-          background: {
-            'PM2.5': cellValue(cell, 'pm2_5', airHourIndex),
-            PM10: cellValue(cell, 'pm10', airHourIndex),
-          },
-        }))
+        const background = dispersionBackground(
+          air.cells,
+          airHourIndex,
+          offsets,
+        )
         const request = {
-          hour: activeScenario?.hour ?? 8,
-          restrictions: activeScenario?.restrictions ?? [],
+          hour: scenario?.hour ?? 8,
+          restrictions: scenario?.restrictions ?? [],
           wind,
           background,
         }
@@ -183,29 +216,32 @@ function EnvironmentPage({ setActiveModule }) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(request),
+          signal,
         })
+        if (signal.aborted) return
         setSimulation(result)
         setSimulationRequest(request)
         setSimulationStatus('ready')
       } catch (error) {
+        if (signal.aborted) return
         console.error('Environmental simulation failed:', error)
         setSimulationStatus('error')
       }
     },
-    [scenario, air, airHourIndex, wind],
+    [scenario, air, airHourIndex, wind, offsets],
   )
 
   useEffect(() => {
-    if (!air.cells.length) return undefined
-    let active = true
+    if (!air.cells.length || forecastPending) return undefined
+    const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      if (active) runImpact(scenario)
+      runImpact(controller.signal)
     }, 0)
     return () => {
-      active = false
+      controller.abort()
       window.clearTimeout(timer)
     }
-  }, [scenario, air, wind, runImpact])
+  }, [air.cells.length, forecastPending, runImpact])
 
   const visibleGreens = useMemo(() => {
     if (!greens) return null
@@ -303,13 +339,17 @@ function EnvironmentPage({ setActiveModule }) {
     if (layer !== 'pollution' || mode !== 'concentration') return null
 
     return {
-      points: concentrationGrid(
-        air,
-        pollutant,
-        safeHourIndex,
-        dispersion,
-        compareView,
-      ),
+      points:
+        showPmForecast && forecastPending
+          ? []
+          : concentrationGrid(
+              air,
+              pollutant,
+              safeHourIndex,
+              dispersion,
+              compareView,
+              offsets,
+            ),
       colors: concentrationDifference
         ? CONCENTRATION_DIFFERENCE_COLORS
         : concentrationColors(pollutant),
@@ -325,6 +365,9 @@ function EnvironmentPage({ setActiveModule }) {
     pollutant,
     dispersion,
     compareView,
+    offsets,
+    showPmForecast,
+    forecastPending,
     concentrationDifference,
   ])
 
@@ -743,115 +786,104 @@ function EnvironmentPage({ setActiveModule }) {
             </div>
           )}
         </section>
-        {layer === 'pollution' && (
+        {layer === 'pollution' && scenario && (
           <section
             ref={impactRef}
             className={`panel environment-simulation-panel${flash ? ' impact-flash' : ''}`}
           >
             <h2>{t('environment.impactTitle')}</h2>
-            {scenario ? (
+            <p>
+              {t('environment.scenarioLoaded', {
+                count: scenario.restrictions?.length ?? 0,
+              })}
+            </p>
+            {simulationStatus === 'loading' && (
+              <p>{t('environment.simulating')}</p>
+            )}
+            {simulationStatus === 'error' && (
+              <p>{t('environment.simulationError')}</p>
+            )}
+            {simulation && (
               <>
-                <p>
-                  {t('environment.scenarioLoaded', {
-                    count: scenario.restrictions?.length ?? 0,
-                  })}
+                <div className="environment-emission-table">
+                  <div className="environment-emission-heading">
+                    <span>{t('environment.indicator')}</span>
+                    <span>{t('environment.before')}</span>
+                    <span>{t('environment.after')}</span>
+                    <span>{t('environment.difference')}</span>
+                  </div>
+                  {['PM2.5', 'PM10', 'NOx', 'CO2'].map((key) => (
+                    <div key={key}>
+                      <span>
+                        {t(`environment.metric_${key.replace('.', '_')}`)}
+                      </span>
+                      <small>{simulation.emissions.baselineGph[key]} g/h</small>
+                      <small>
+                        {simulation.emissions.simulatedGph[key]} g/h
+                      </small>
+                      <strong>
+                        {simulation.emissions.differenceGph[key]} g/h (
+                        {simulation.emissions.differencePercent[key]}%)
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+                <div className="environment-traffic-comparison">
+                  <span>
+                    {t('environment.averageSpeed')}:{' '}
+                    {simulation.traffic.baseline.averageSpeedKmh} →{' '}
+                    {simulation.traffic.simulated.averageSpeedKmh} km/h
+                  </span>
+                  <span>
+                    {t('environment.travelTime')}:{' '}
+                    {simulation.traffic.baseline.travelTimeHours} →{' '}
+                    {simulation.traffic.simulated.travelTimeHours} h
+                  </span>
+                  <span>
+                    {t('environment.congestedSegments')}:{' '}
+                    {simulation.traffic.baseline.congestedSegments} →{' '}
+                    {simulation.traffic.simulated.congestedSegments}
+                  </span>
+                </div>
+                {simulation.dispersion.available ? (
+                  <p className="environment-small-note">
+                    {t('environment.dispersionAvailable')}
+                  </p>
+                ) : (
+                  <p className="environment-small-note">
+                    {t('environment.dispersionUnavailable')}
+                  </p>
+                )}
+                <p className="environment-small-note">
+                  {t('environment.noxEmissionNote')}
                 </p>
-                {simulationStatus === 'loading' && (
-                  <p>{t('environment.simulating')}</p>
+                <details className="environment-method-details">
+                  <summary>{t('environment.method')}</summary>
+                  <p>{t('environment.fleetAssumption')}</p>
+                  <p>{t('environment.modelLimitations')}</p>
+                </details>
+                {simulationRequest && (
+                  <AiReport
+                    endpoint="/api/assistant/report/environment"
+                    payload={simulationRequest}
+                  />
                 )}
-                {simulationStatus === 'error' && (
-                  <p>{t('environment.simulationError')}</p>
-                )}
-                {simulation && (
-                  <>
-                    <div className="environment-emission-table">
-                      <div className="environment-emission-heading">
-                        <span>{t('environment.indicator')}</span>
-                        <span>{t('environment.before')}</span>
-                        <span>{t('environment.after')}</span>
-                        <span>{t('environment.difference')}</span>
-                      </div>
-                      {['PM2.5', 'PM10', 'NOx', 'CO2'].map((key) => (
-                        <div key={key}>
-                          <span>{t(`environment.metric_${key}`)}</span>
-                          <small>
-                            {simulation.emissions.baselineGph[key]} g/h
-                          </small>
-                          <small>
-                            {simulation.emissions.simulatedGph[key]} g/h
-                          </small>
-                          <strong>
-                            {simulation.emissions.differenceGph[key]} g/h (
-                            {simulation.emissions.differencePercent[key]}%)
-                          </strong>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="environment-traffic-comparison">
-                      <span>
-                        {t('environment.averageSpeed')}:{' '}
-                        {simulation.traffic.baseline.averageSpeedKmh} →{' '}
-                        {simulation.traffic.simulated.averageSpeedKmh} km/h
-                      </span>
-                      <span>
-                        {t('environment.travelTime')}:{' '}
-                        {simulation.traffic.baseline.travelTimeHours} →{' '}
-                        {simulation.traffic.simulated.travelTimeHours} h
-                      </span>
-                      <span>
-                        {t('environment.congestedSegments')}:{' '}
-                        {simulation.traffic.baseline.congestedSegments} →{' '}
-                        {simulation.traffic.simulated.congestedSegments}
-                      </span>
-                    </div>
-                    {simulation.dispersion.available ? (
-                      <p className="environment-small-note">
-                        {t('environment.dispersionAvailable')}
-                      </p>
-                    ) : (
-                      <p className="environment-small-note">
-                        {t('environment.dispersionUnavailable')}
-                      </p>
-                    )}
-                    <p className="environment-small-note">
-                      {t('environment.noxEmissionNote')}
-                    </p>
-                    <details className="environment-method-details">
-                      <summary>{t('environment.method')}</summary>
-                      <p>{t('environment.fleetAssumption')}</p>
-                      <p>{t('environment.modelLimitations')}</p>
-                    </details>
-                    {simulationRequest && (
-                      <AiReport
-                        endpoint="/api/assistant/report/environment"
-                        payload={simulationRequest}
-                      />
-                    )}
-                  </>
-                )}
-                <button
-                  className="link-button"
-                  onClick={() => {
-                    sessionStorage.removeItem(SCENARIO_KEY)
-                    setScenario(null)
-                    setSimulation(null)
-                    setSimulationStatus('idle')
-                  }}
-                >
-                  {t('environment.resetScenario')}
-                </button>
-              </>
-            ) : (
-              <>
-                <p>{t('environment.noScenario')}</p>
-                <button
-                  className="environment-primary-button"
-                  onClick={() => setActiveModule('traffic')}
-                >
-                  {t('environment.openTraffic')}
-                </button>
               </>
             )}
+            <button
+              className="link-button"
+              onClick={() => {
+                sessionStorage.removeItem(ENVIRONMENT_SCENARIO_KEY)
+                setScenario(null)
+                setSimulation(null)
+                setSimulationRequest(null)
+                setSimulationStatus('idle')
+                setCompareView('after')
+                setSelection(null)
+              }}
+            >
+              {t('environment.resetScenario')}
+            </button>
           </section>
         )}
         {selection && (
@@ -897,11 +929,15 @@ function EnvironmentPage({ setActiveModule }) {
                 )}
                 {(layer === 'air' || layer === 'pollution') &&
                   (layer === 'air' ? POLLUTANTS : [pollutant]).map((key) => {
-                    const value = cellValue(
+                    const raw = cellValue(
                       { hourly: selectedCell.hourly },
                       key,
                       displayIndex,
                     )
+                    const pmMetric = { pm2_5: 'PM2.5', pm10: 'PM10' }[key]
+                    const value = showPmForecast
+                      ? pmForecastValue(raw, pmMetric, offsets)
+                      : raw
                     return (
                       <p key={key}>
                         {t(`environment.pollutant_${key}`)}: {value ?? '—'}{' '}
@@ -969,6 +1005,7 @@ function EnvironmentPage({ setActiveModule }) {
                   </div>
                 )}
                 {layer === 'pollution' &&
+                  scenario &&
                   ['pm2_5', 'pm10'].includes(pollutant) &&
                   compareView !== 'difference' &&
                   selection.impact && (
@@ -1135,6 +1172,81 @@ function EnvironmentPage({ setActiveModule }) {
             </details>
           </section>
         )}
+        {showPmForecast && mlBackgroundAvailable && (
+          <section className="panel environment-controls-panel">
+            <label className="filter-label" htmlFor="pollution-background">
+              {t('environment.backgroundSource')}
+            </label>
+            <select
+              id="pollution-background"
+              className="filter-input"
+              value={backgroundSource}
+              onChange={(event) => setBackgroundSource(event.target.value)}
+            >
+              <option value="cams">{t('environment.backgroundCams')}</option>
+              <option value="ml">
+                {t(
+                  forecast.model.experimental
+                    ? 'environment.backgroundExperimental'
+                    : 'environment.backgroundMl',
+                )}
+              </option>
+            </select>
+            <p className="environment-small-note">
+              {t('environment.backgroundCityLimit')}
+            </p>
+            {forecast.model.experimental && (
+              <p className="environment-small-note">
+                {t('environment.backgroundExperimentalNote')}
+              </p>
+            )}
+            {backgroundSource === 'ml' && !offsets && (
+              <p role="status">{t('environment.backgroundHourFallback')}</p>
+            )}
+            <DataProvenance
+              source={t('dataProvenance.mlBackgroundSource')}
+              type="mlBackgroundType"
+              rows={[
+                ['forecastModelVersion', forecast.model.version],
+                [
+                  'forecastTrainedThrough',
+                  forecast.model.trainedThrough,
+                  'date',
+                ],
+                ...['PM2.5', 'PM10'].map((pollutant, index) => {
+                  const values = forecast.model.holdoutMae[pollutant]
+                  const format = (value) =>
+                    value.toLocaleString(lang, { maximumFractionDigits: 2 })
+                  return [
+                    index ? 'forecastMaePm10' : 'forecastMaePm25',
+                    t('environment.backgroundMae', {
+                      model: format(values.model.mae),
+                      cams: format(values.cams.mae),
+                    }),
+                  ]
+                }),
+              ]}
+            />
+          </section>
+        )}
+        {showPmForecast && air.cells.length > 0 && !mlBackgroundAvailable && (
+          <section className="panel environment-controls-panel" role="status">
+            {!forecastPending && <p>{t('environment.backgroundCamsActive')}</p>}
+            <p>
+              {t(
+                forecast === null
+                  ? 'environment.backgroundChecking'
+                  : ({
+                      no_validated_model: 'environment.backgroundNoModel',
+                      insufficient_inputs:
+                        'environment.backgroundInsufficientInputs',
+                      service_error: 'environment.backgroundServiceError',
+                    }[forecast.fallbackReason] ??
+                      'environment.backgroundUnavailable'),
+              )}
+            </p>
+          </section>
+        )}
         {selection?.type === 'station' ? (
           <DataProvenance
             source={stations?.source}
@@ -1190,6 +1302,23 @@ function EnvironmentPage({ setActiveModule }) {
                   (layer === 'temperature' ? weather : air).fetchedAt,
                   'timestamp',
                 ],
+                ...(layer === 'air' || layer === 'pollution'
+                  ? [
+                      [
+                        'camsDataset',
+                        <a href="https://doi.org/10.24381/a4005cee">
+                          {t('dataProvenance.camsDatasetName')}
+                        </a>,
+                      ],
+                      [
+                        'licence',
+                        <a href="https://creativecommons.org/licenses/by/4.0/">
+                          CC BY 4.0
+                        </a>,
+                      ],
+                      ['dataProcessing', t('dataProvenance.camsProcessing')],
+                    ]
+                  : []),
               ]}
             />
           )

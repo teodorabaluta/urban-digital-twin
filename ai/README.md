@@ -34,6 +34,7 @@ ai/
 | POST | `/simulate/earthquake` | Run a simulation |
 | POST | `/environment/simulate` | Compare traffic emissions and PM dispersion for a scenario |
 | GET | `/environment/stations` | Recent provisional EEA station observations, when available |
+| POST | `/environment/forecast` | Gated PM2.5/PM10 correction for cached CAMS and weather grids |
 | POST | `/emergency/routes` | Directed routes from the existing road graph for a destination |
 | POST | `/emergency/vulnerability` | Calculate hospital and fire station accessibility for the clipped hex grid |
 | GET | `/assistant/status` | `{ "available": bool }`: true when `GEMINI_API_KEY` is set |
@@ -151,6 +152,40 @@ The LLM (Google Gemini) **never computes numbers**. The report endpoints re-run 
 - Response: `{ source: "ai"|"template", reason?, lang, model, headline, summary, findings, recommendations, caveats, generatedAt }`. Without a key the report endpoints return `503 { detail: { error: "assistant_unavailable" } }`; nothing else changes.
 - Config (env): `GEMINI_API_KEY`, `ASSISTANT_MODEL` (default `gemini-3.5-flash-lite`), `ASSISTANT_BASE_URL`, `ASSISTANT_TIMEOUT_S` (20), `ASSISTANT_MAX_TOKENS` (800), `ASSISTANT_CACHE_SIZE` (64).
 - Tests use `FakeLLM` only: no network and no key (`tests/assistant/`).
+
+## PM background forecast
+
+Run the offline commands from `ai/` with `pip install -r requirements-train.txt`. The collectors and training scripts use PyArrow to read and write Parquet. `FORECAST_DATA_DIR` defaults to `./forecast-data`.
+
+To backfill and train in one command, put your personal `CAMS_ADS_KEY` in the git-ignored root `.env`. You can also export it in your shell or configure `~/.cdsapirc` following the [ADS setup instructions](https://ads.atmosphere.copernicus.eu/how-to-api). Accept the [CAMS Europe dataset licence](https://ads.atmosphere.copernicus.eu/datasets/cams-europe-air-quality-forecasts?tab=download) through your ADS account. Collection and retraining run on demand with the command below.
+
+```bash
+python -m scripts.forecast.train --archive-start 2026-11-01 --archive-end 2026-11-27 --dataset 1
+```
+
+The range is UTC with an exclusive end. Start with several recent weeks as a trial and extend the range if coverage or holdout performance is poor. Leave time for EEA to report the measurements for the last 48-hour forecast. The collector groups missing ground-level CAMS ensemble runs into ADS requests of up to ten consecutive days and matches each run with the corresponding 00 UTC ECMWF IFS weather run from Open-Meteo Single Runs. Forecast horizons start at 09 UTC, after the two runs are normally available. Paired runs are cached in `archive-snapshots/` for resume. Pass `--refresh-observations` to check EEA again for delayed or revised measurements. This mode uses a fixed archived weather model. Live best-match weather can differ, so verify performance with collected live snapshots as they accumulate.
+
+EEA records carry their reporting time when provided. Training and inference look back up to seven days for the latest observation that was available at the forecast issue time. The 24-hour features remain missing when reported values are insufficient. Validation excludes training labels whose reporting time falls inside or after the test window. If the official GIS layer cannot supply coordinates, the collector joins [published historical station coordinates derived from EEA](https://zenodo.org/records/14513586) by station ID. Measurement values still come from the EEA observation API. The trainer chooses the prediction strategy and the fraction of the predicted correction to apply separately for each pollutant on a development window before the final holdout. It writes `forecast-data/training-report.json` for each completed evaluation. By default a failed candidate leaves the active model in place. Add `--experimental` to publish it explicitly with its failed validation result and an experimental UI label.
+
+To train on locally collected forecast snapshots instead:
+
+```bash
+python -m scripts.forecast.collect_eea_history --start 2025-01-01 --end 2025-02-01 --dataset 1
+python -m scripts.forecast.collect_forecast_snapshots
+python -m scripts.forecast.build_dataset --dataset 1
+python -m scripts.forecast.evaluate
+python -m scripts.forecast.train --margin 0.10
+```
+
+EEA collection requests hourly Romanian data and retains stations in the Bucharest bounds. If the download catalogue omits coordinates, station IDs are matched to the [official EEA monitoring station layer](https://air.discomap.eea.europa.eu/arcgis/rest/services/AirQuality/AirQualityDownloadServiceEUMonitoringStations/MapServer/0). Dataset 1 is provisional E2a and dataset 2 is verified E1a. The end date is exclusive. Completed Parquet chunks can be reused or fetched again with `--refresh`. Coverage is printed by station and pollutant. The optional snapshot command appends an atomic CAMS/weather pair using the same requested grid as Express, with a UTC collection timestamp recorded at request start. Train on as-issued forecasts for the corresponding dates. Later analyses or reforecasts can cause train-serve skew.
+
+Dataset building joins actual valid times in UTC and uses a five-hour availability buffer for EEA lags. The exact origin error is available only when the provider documents publication by the issue time. Historical publication times are often absent, so the buffer is an approximation. QC removes invalid ranges and units, marks flat runs causally from the sixth repeated hourly value, and reports missing targets and features. Use provisional E2a for the closest match to serving.
+
+Rolling evaluation purges training labels at or after the first test issue. Strategy selection uses an earlier fold, and the most recent holdout checks both pollutants at 24 hours against raw CAMS. The default required MAE reduction is 10% (`FORECAST_GATE_MARGIN` or `--margin`). Each artifact includes quantile models and a manifest with training dates, feature order and holdout metrics. AQI hit rate evaluates the individual particulate bands. PM10 exceedance accuracy is a diagnostic on hourly values.
+
+`train.py` prints the model's MAE, RMSE, R², and mean bias error (MBE) at 24 hours against observed EEA concentrations, with a sample count per pollutant. MBE is the mean of prediction minus observation. `training-report.json` includes scores for each evaluated horizon and the CAMS comparison.
+
+The training command writes artifacts to `../models` by default. Set `FORECAST_MODEL_DIR` for another training or serving directory. The container reads the trusted local artifacts from `/models` by default, and reloads when the manifest changes. Serving applies a uniform hourly offset for each pollutant using the median of the station-level corrections. The API returns that offset, a city series based on the CAMS grid mean, and the point-level grid series. The API keeps `passedGate` and `experimental` separate. When the model or inputs cannot supply a correction, the map and simulation use the original CAMS values. Traffic emissions and Gaussian dispersion deltas remain deterministic.
 
 ## Notes
 

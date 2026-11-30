@@ -2,15 +2,75 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   aqiCategory,
+  canUseMlBackground,
+  dispersionBackground,
   concentrationGrid,
   concentrationColors,
   gridGeoJson,
   greenSpaceStats,
   pointInGeometry,
   POLLUTANT_STOPS,
+  preferredForecastTime,
   sampleEnvironmentalSurface,
   temperatureScale,
 } from '../../src/utils/environment.js'
+
+test('starts at the first ML-corrected hour and preserves a manual timeline selection', () => {
+  const times = ['2026-11-30T00:00', '2026-11-30T13:00']
+  const corrections = { [times[1]]: { 'PM2.5': { p50: 2 }, PM10: { p50: 3 } } }
+  assert.equal(preferredForecastTime(times, '', corrections), times[1])
+  assert.equal(preferredForecastTime(times, times[0], corrections), times[0])
+  assert.equal(preferredForecastTime(times, '', undefined), times[0])
+})
+import {
+  ENVIRONMENT_SCENARIO_KEY,
+  readEnvironmentScenario,
+  readTrafficScenario,
+  saveTrafficScenario,
+} from '../../src/utils/traffic.js'
+
+test('confirmed traffic survives navigation and resetting the environmental comparison', () => {
+  const entries = new Map()
+  const storage = {
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value),
+    removeItem: (key) => entries.delete(key),
+  }
+  const baseline = { hour: 17, restrictions: [] }
+  saveTrafficScenario(baseline, storage)
+  assert.deepEqual(readTrafficScenario(storage), baseline)
+  assert.equal(readEnvironmentScenario(storage), null)
+
+  const scenario = { ...baseline, restrictions: [{ id: 'road', type: 'closure' }] }
+  saveTrafficScenario(scenario, storage)
+  assert.deepEqual(readTrafficScenario(storage), scenario)
+  assert.deepEqual(readEnvironmentScenario(storage), scenario)
+
+  storage.removeItem(ENVIRONMENT_SCENARIO_KEY)
+  assert.equal(readEnvironmentScenario(storage), null)
+  assert.deepEqual(readTrafficScenario(storage), scenario)
+
+  saveTrafficScenario(scenario, storage)
+  saveTrafficScenario(baseline, storage)
+  assert.equal(readEnvironmentScenario(storage), null)
+  assert.deepEqual(readTrafficScenario(storage), baseline)
+})
+
+test('background toggle requires a gated ML forecast for the current CAMS snapshot', () => {
+  const feed = { camsFetchedAt: 'snapshot', model: { passedGate: true } }
+  assert.equal(canUseMlBackground({ ...feed, source: 'cams' }, 'snapshot'), false)
+  assert.equal(canUseMlBackground({ ...feed, source: 'ml' }, 'other'), false)
+  assert.equal(canUseMlBackground({ ...feed, source: 'ml' }, 'snapshot'), true)
+  assert.equal(canUseMlBackground({ ...feed, source: 'ml', model: { passedGate: false } }, 'snapshot'), false)
+  assert.equal(canUseMlBackground({ ...feed, source: 'ml', model: { passedGate: false, experimental: true } }, 'snapshot'), true)
+  const cells = [{ lat: 44.43, lon: 26.1, hourly: { pm2_5: [10], pm10: [20] } }]
+  assert.deepEqual(dispersionBackground(cells, 0), [
+    { lat: 44.43, lon: 26.1, background: { 'PM2.5': 10, PM10: 20 } },
+  ])
+  assert.deepEqual(dispersionBackground(cells, 0, { 'PM2.5': { p50: -20 }, PM10: { p50: 3 } }), [
+    { lat: 44.43, lon: 26.1, background: { 'PM2.5': 0, PM10: 23 } },
+  ])
+})
 
 test('green-space statistics follow the selected sector and keep the city totals for all sectors', () => {
   const first = { id: 1, name: 'Sectorul 1', mappedAreaM2: 120_000, coveragePercent: 9 }

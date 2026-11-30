@@ -1,18 +1,13 @@
 const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast'
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
+const { points: GRID, forecastWeather: WEATHER_VARIABLES } = require('./environmentGrid.json')
 const CITY = {
   south: 44.31,
   north: 44.58,
   west: 25.88,
   east: 26.34,
 }
-const GRID = [
-  [44.34, 25.94], [44.34, 26.08], [44.34, 26.22], [44.34, 26.32],
-  [44.41, 25.94], [44.41, 26.08], [44.41, 26.22], [44.41, 26.32],
-  [44.48, 25.94], [44.48, 26.08], [44.48, 26.22], [44.48, 26.32],
-  [44.55, 25.94], [44.55, 26.08], [44.55, 26.22], [44.55, 26.32],
-]
 const cache = new Map()
 const providerTimeoutMs = Number(process.env.ENV_PROVIDER_TIMEOUT_MS || 40000)
 const providerCacheMs = Number(process.env.ENV_PROVIDER_CACHE_MS || 30 * 60 * 1000)
@@ -102,6 +97,7 @@ function toGrid(data, variables) {
     times: locationsFrom(data)[0]?.hourly?.time ?? [],
     units: data.hourly_units ?? locationsFrom(data)[0]?.hourly_units ?? {},
     variables,
+    utcOffsetSeconds: locationsFrom(data)[0]?.utc_offset_seconds,
   }
 }
 
@@ -109,11 +105,6 @@ const AIR_VARIABLES = [
   'european_aqi', 'pm2_5', 'pm10', 'nitrogen_dioxide',
   'carbon_monoxide', 'sulphur_dioxide', 'ozone',
 ]
-const WEATHER_VARIABLES = [
-  'temperature_2m', 'wind_speed_10m', 'wind_direction_10m',
-  'relative_humidity_2m', 'precipitation',
-]
-
 function getAirQuality() {
   const url = locationQuery(AIR_URL, AIR_VARIABLES)
   return cached('air-quality', providerCacheMs, async () => ({
@@ -127,14 +118,25 @@ function getAirQuality() {
 }
 
 function getTemperature() {
-  const url = locationQuery(WEATHER_URL, WEATHER_VARIABLES)
-  return cached('temperature', providerCacheMs, async () => ({
-    ...toGrid(await requestJson(url), WEATHER_VARIABLES),
-    source: 'Open-Meteo Forecast API',
-    sourceUrl: 'https://open-meteo.com/en/docs',
-    mode: 'model forecast',
-    fetchedAt: new Date().toISOString(),
-  }))
+  return cached('temperature', providerCacheMs, async () => {
+    let variables = WEATHER_VARIABLES
+    let data
+    try {
+      data = await requestJson(locationQuery(WEATHER_URL, variables))
+    } catch (error) {
+      if (error.providerStatus !== 400) throw error
+      // The original weather layer can still work if the provider rejects the extra ML fields.
+      variables = WEATHER_VARIABLES.filter((key) => !['boundary_layer_height', 'surface_pressure'].includes(key))
+      data = await requestJson(locationQuery(WEATHER_URL, variables))
+    }
+    return {
+      ...toGrid(data, variables),
+      source: 'Open-Meteo Forecast API',
+      sourceUrl: 'https://open-meteo.com/en/docs',
+      mode: 'model forecast',
+      fetchedAt: new Date().toISOString(),
+    }
+  })
 }
 
 const tagsForGreen = [

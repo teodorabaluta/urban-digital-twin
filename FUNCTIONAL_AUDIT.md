@@ -24,21 +24,21 @@ Am verificat cele 40 de rânduri în cod și prin teste și apeluri la API-ul lo
 | Simulare ipotetică de cutremur și clădiri afectate | **IMPLEMENTED** | `App.jsx`, `backend/routes/simulations.js` și `ai/seismic/impact.py` implementează simularea și rezultatele pe clădire. | Modelul este euristic. Apelul local de verificare a expirat. | — |
 | Obstacole pe drumuri și accesibilitate după cutremur | **NOT IMPLEMENTED** | Nu există legătură între rezultatul din `ai/seismic/impact.py` și `ai/traffic/service.py` | Definiți modelul de avariere/obstrucție și furnizați segmente afectate către simulatorul de trafic | **P0** |
 | Rute devenite inaccesibile după cutremur | **NOT IMPLEMENTED** | Nu există endpoint sau funcție pentru acest flux | Adăugați analiză de rute și acces către destinații relevante, bazată pe drumurile afectate | **P0** |
-| Indicatori de aer și distribuție spațială | **IMPLEMENTED** | `backend/services/environment.js` furnizează grila Open-Meteo, afișată de `EnvironmentMap.jsx`. API-ul local a returnat 12 celule pentru aer. | Rezoluția CAMS este de aproximativ 11 km. | — |
-| Concentrații pentru poluanți individuali | **IMPLEMENTED** | `EnvironmentPage.jsx`, `utils/environment.js` | Valorile și unitățile provin din grila Open-Meteo; nu sunt măsurători stradale | — |
+| Indicatori de aer și distribuție spațială | **IMPLEMENTED** | `backend/services/environment.js` furnizează grila Open-Meteo, afișată de `EnvironmentMap.jsx`. API-ul local a returnat 12 celule pentru aer. Harta și legenda AQI folosesc albastru intens pentru Good și albastru deschis pentru Fair. | Rezoluția CAMS este de aproximativ 11 km. | — |
+| Concentrații pentru poluanți individuali | **IMPLEMENTED** | `EnvironmentPage.jsx` deschide modulul pe PM2.5 și selectează prima oră corectată cu ML. `/api/environment/forecast` și `ai/forecast/model.py` oferă corecții pentru PM2.5 și PM10, cu revenire la CAMS brut la orele fără corecție. | Corecția este uniformă la nivelul orașului. Modelul curent este experimental și nu a atins pragul de validare. Valorile afișate sunt modelate. | — |
 | Emisii estimate pe segmente de drum | **IMPLEMENTED** | ai/environment/model.py calculates road-level E=Q*L*EF(v) estimates with Tier 1 EMEP/EEA factors and disclosed fleet/speed assumptions. | Flow and fleet composition are modeled assumptions, not measured Bucharest counts; speed correction is a screening assumption. | P2 |
 | Schimbări ale concentrațiilor atmosferice | **IMPLEMENTED** | `simulate_environment()` transmite poziția fiecărui drum către dispersie. Testul integrat verifică variații nenule de PM2.5 și PM10 în aval de vânt. | Estimarea este orientativă și depinde de disponibilitatea vântului. | — |
-| Comparație înainte/după și zone cu variații | **IMPLEMENTED** | `EnvironmentPage.jsx` și `EnvironmentMap.jsx` afișează emisii și diferențe de concentrație. Testul confirmă că valoarea de după scenariu include variația calculată. | Variațiile de concentrație sunt estimate pentru PM2.5 și PM10. | — |
-| Date reale de la stații de monitorizare | **PARTIALLY IMPLEMENTED** | `ai/environment/eea_stations.py`, `/api/environment/stations` și `EnvironmentMap.jsx` implementează ingestia și afișarea observațiilor provizorii. | API-ul local a returnat zero stații și `measured data unavailable`. Testul existent verifică câmpuri și tratarea erorii furnizorului. | P1 |
-| Flux trafic → mediu | **PARTIALLY IMPLEMENTED** | `TrafficPage.jsx` transmite restricțiile prin `sessionStorage`. Simularea recalculează emisiile și variațiile de concentrație pentru particule. | Scenariile rămân în sesiunea browserului. | P1 |
+| Comparație înainte/după și zone cu variații | **IMPLEMENTED** | `EnvironmentPage.jsx` și `EnvironmentMap.jsx` afișează diferențele când există un scenariu cu restricții. Testul confirmă că valoarea de după scenariu include variația calculată. | Variațiile de concentrație sunt estimate pentru PM2.5 și PM10. | — |
+| Date reale de la stații de monitorizare | **PARTIALLY IMPLEMENTED** | `ai/environment/eea_stations.py`, `/api/environment/stations` și `EnvironmentMap.jsx` implementează ingestia și afișarea observațiilor provizorii. Colectarea istorică a returnat observații de la șapte stații, dintre care două cu PM2.5. | În verificarea din 30 noiembrie 2026, furnizorul nu a returnat observații eligibile în intervalul de șapte zile folosit de model. Marcajele și corecția ML depind de disponibilitatea datelor. | P1 |
+| Flux trafic → mediu | **IMPLEMENTED** | Restricțiile confirmate și ora simulării sunt păstrate în sesiunea browserului. Environmental Monitoring folosește scenariul pentru emisii și dispersie. Resetarea comparației de mediu păstrează restricțiile din Traffic. | Persistența acoperă navigarea și reîncărcarea aceluiași tab. | — |
 | Flux cutremur → clădiri afectate → drumuri → trafic → poluare | **NOT IMPLEMENTED** | Modulele seism, trafic și mediu sunt independente | Implementați interfața comună pentru obstacole și transmiteți rezultatele între modelele de trafic și mediu | **P0** |
 | Acces pentru intervenții și coridoare vulnerabile | **IMPLEMENTED** | Emergency Management calculează accesul rutier și evidențiază segmentele comune rutelor pentru cele mai multe celule. | Clasamentul descrie suprapunerea rutelor în scenariul de referință. | — |
 | Cel puțin trei scenarii urbane integrate | **NOT IMPLEMENTED** | Nu există model/persistență pentru scenarii integrate | Implementați și testați trei scenarii demonstrabile, inclusiv unul seismic | **P0** |
 | Comparație și prezentare rezultate interdisciplinare | **PARTIALLY IMPLEMENTED** | `TrafficPage.jsx`, `EnvironmentPage.jsx` | Traficul și mediul au comparații proprii; nu există comparație comună trafic–seismic–mediu | P1 |
 | Rapoarte pentru decidenți și export | **PARTIALLY IMPLEMENTED** | `ai/assistant/` (facts, guard, report), `backend/routes/assistant.js`, `AiReport.jsx`: rapoarte explicative scrise de Gemini pentru Risc, Trafic și Mediu, cu insignă AI/șablon, limitări obligatorii, copiere și descărcare `.txt`. Cifrele sunt calculate în Python, iar un guard respinge numerele necunoscute. | Raportul este per modul și numai text; lipsesc un export unificat (PDF/document) și raportul comun pentru scenarii integrate. Necesită `GEMINI_API_KEY`; altfel UI-ul afișează că raportul nu e disponibil. | P1 |
 | Evaluare de locație: acces, trafic, poluare și risc | **PARTIALLY IMPLEMENTED** | Selecție de clădire/drum/celulă în paginile modulelor | Nu există o evaluare unificată pentru aceeași locație și nici componenta de accesibilitate | P1 |
-| Conturi, acces controlat și roluri | **NOT IMPLEMENTED** | Nu există autentificare, utilizatori sau middleware de autorizare în `backend/server.js` | Adăugați identitate, autorizare și roluri înaintea utilizării cu acces restricționat | **P0** |
-| Protecția datelor și securitatea informației | **PARTIALLY IMPLEMENTED** | `backend/server.js` configurează CORS și limita JSON. Cheia TomTom rămâne în backend, iar Dockerfile-urile AI și backend declară utilizatori non-root. | Lipsesc autentificarea și jurnalul de audit; limitarea ratei există doar pe `/api/assistant/*`. | P1 |
+| Conturi, acces controlat și roluri | **OUT OF SCOPE** | UrbanFlow este un demo public, cu acces direct la module. | Conturile și rolurile sunt excluse din punctaj. | — |
+| Protecția datelor și securitatea informației | **IMPLEMENTED** | Pentru scopul de demo public, `backend/server.js` configurează CORS și limita JSON, cheia TomTom rămâne în backend, Dockerfile-urile AI și backend declară utilizatori non-root, iar rutele de rapoarte AI au limitare de cereri. | Jurnalul de audit al utilizatorilor și limitarea generală a cererilor sunt în afara scopului agreat. | — |
 | Actualizări, backup și recuperare | **PARTIALLY IMPLEMENTED** | `Makefile` oferă import și geocodare, iar `docker-compose.yml` persistă PostgreSQL într-un volum. | Reimportul este manual. Lipsesc o procedură de backup și o restaurare verificată. | P1 |
 | Acoperire de minimum 20 intersecții | **IMPLEMENTED** | Am numărat 1.580 de coordonate comune între căi OSM cu nume distincte din cele 7.153 de căi. | Numărătoarea confirmă pragul pentru rețeaua disponibilă. Lipsește un contur GIS separat al zonei pilot. | — |
 | Minimum 200 clădiri | **IMPLEMENTED** | Am numărat 2.794 de rânduri CSV și 2.794 de înregistrări cu coordonate în intervalul verificat pentru București prin API-ul local. | Numărătoarea nu măsoară precizia fiecărei geocodări. | — |
@@ -49,7 +49,7 @@ Am verificat cele 40 de rânduri în cod și prin teste și apeluri la API-ul lo
 
 ## Acoperire estimată
 
-Punctajul folosește cele 39 de criterii distincte. Un criteriu implementat valorează 1 punct, unul parțial 0,5 și un placeholder 0,25. Criteriile neimplementate, neverificate sau neîndeplinite au 0 puncte. Procentul descrie acoperirea pe această listă.
+Din cele 39 de criterii distincte, 38 intră în punctaj. Criteriile din afara scopului sunt excluse. Un criteriu implementat valorează 1 punct, unul parțial 0,5 și un placeholder 0,25. Criteriile neimplementate, neverificate sau neîndeplinite au 0 puncte.
 
 | Modul | Punctaj / criterii | Acoperire estimată |
 |---|---:|---:|
@@ -57,17 +57,19 @@ Punctajul folosește cele 39 de criterii distincte. Un criteriu implementat valo
 | Traffic Intelligence | 4 / 6 | 67% |
 | Seismic Intelligence | 3 / 5 | 60% |
 | Environmental Monitoring | 5.5 / 6 | 92% |
-| Simulări urbane integrate | 1.5 / 4 | 38% |
+| Simulări urbane integrate | 2 / 4 | 50% |
 | Analiză și raportare | 1.5 / 3 | 50% |
-| Administrare și securitate | 1 / 3 | 33% |
+| Administrare și securitate | 1.5 / 2 | 75% |
 | Criterii de acceptanță | 3 / 5 | 60% |
-| **Total** | **26 / 39** | **67%** |
+| **Total** | **27 / 38** | **71%** |
 
 ## Verificări și limite
 
-- Au trecut **32 de teste Python** și **15 teste backend** (inclusiv rapoartele AI, cu `FakeLLM`, fără rețea sau cheie), la care se adaugă cele 10 teste frontend din auditul anterior (nererulate în această actualizare). Testele de urgențe acoperă clasificarea OSM, selecția rutelor, decuparea grilei, clasificarea accesibilității și comportamentul cache-ului la erori.
+- În ultimele verificări ale suitelor au trecut **40 de teste Python**, **16 teste backend** și **13 teste frontend**. Testele de urgențe acoperă clasificarea OSM, selecția rutelor, decuparea grilei, clasificarea accesibilității și comportamentul cache-ului la erori.
 - Rapoartele AI au fost verificate live cu Gemini pentru cele trei module (`source: ai`); comportamentul UI nu a fost testat în browser.
-- API-ul local a returnat starea modelată de trafic, 7.153 căi, 2.794 de clădiri, 12 celule de calitate a aerului și 15 celule de temperatură. EEA a returnat zero observații. Cererile pentru statistica spațiilor verzi și simularea seismică au expirat.
+- Verificările anterioare ale API-ului local au returnat starea modelată de trafic, 7.153 căi și 2.794 de clădiri. Cererile pentru statistica spațiilor verzi și simularea seismică au expirat atunci.
+- La 30 noiembrie 2026, API-ul local a returnat 12 celule de calitate a aerului, 15 celule meteo și 48 de ore CAMS pentru prognoza de fond, cu `fallbackReason: insufficient_inputs`. Fereastra EEA de șapte zile a returnat zero observații eligibile. O verificare separată cu datele reale salvate a produs 48 de corecții orare ML.
+- Modelul ML experimental a fost antrenat pe 9.112 exemple eligibile. În testul cronologic la 24 de ore, MAE a fost 2,83 µg/m³ pentru PM2.5 și 3,97 µg/m³ pentru PM10, față de 2,69 și 4,11 µg/m³ pentru CAMS brut. Raportul local din `ai/forecast-data/training-report.json` include și RMSE, R² și MBE.
 - În testul sintetic, închiderea drumului reduce concentrațiile în aval de vânt. Variațiile în amonte și în scenariul fără restricții rămân zero. Pe rețeaua OSM din repo (7.153 drumuri), o închidere de arie a produs la receptorul de test variații de −0,42356 µg/m³ pentru PM2.5 și −0,59027 µg/m³ pentru PM10. Testele au rulat local, fără containere.
 
 ## Priorități din audit
