@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Map, {
   Layer,
   Marker,
   NavigationControl,
   Source,
 } from 'react-map-gl/maplibre'
-import { EMERGENCY_COLORS, facilityLabel } from '../utils/emergency'
+import {
+  corridorBounds,
+  EMERGENCY_COLORS,
+  facilityLabel,
+  matchingCorridorRoad,
+} from '../utils/emergency'
 import { useLanguage } from '../languages/LanguageContext'
 import { fetchJson } from '../api'
 import { pointInGeometry } from '../utils/environment'
@@ -42,10 +47,16 @@ export default function EmergencyMap({
   onDestination,
 }) {
   const { t } = useLanguage()
+  const mapRef = useRef(null)
   const [localBaseMap, setLocalBaseMap] = useState(!MAPTILER_KEY)
   const [roads, setRoads] = useState(null)
+  const needsRoads = localBaseMap || Boolean(selectedCorridor?.name)
+  const selectedRoadFeatures = useMemo(
+    () => matchingCorridorRoad(roads?.features ?? [], selectedCorridor?.name),
+    [roads, selectedCorridor?.name],
+  )
   useEffect(() => {
-    if (!localBaseMap) return
+    if (!needsRoads || roads) return
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
     fetchJson('/api/traffic/roads', { signal: controller.signal })
@@ -53,9 +64,9 @@ export default function EmergencyMap({
         if (controller.signal.aborted || !Array.isArray(data)) return
         setRoads({
           type: 'FeatureCollection',
-          features: data.map(({ coords }) => ({
+          features: data.map(({ coords, name }) => ({
             type: 'Feature',
-            properties: {},
+            properties: { name },
             geometry: {
               type: 'LineString',
               coordinates: coords.map(([lat, lon]) => [lon, lat]),
@@ -69,7 +80,20 @@ export default function EmergencyMap({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [localBaseMap])
+  }, [needsRoads, roads])
+  useEffect(() => {
+    const visibleFeatures = selectedCorridor
+      ? [...selectedCorridor.features, ...selectedRoadFeatures]
+      : (corridors?.features ?? [])
+    const bounds = corridorBounds(visibleFeatures)
+    if (bounds) {
+      mapRef.current?.fitBounds(bounds, {
+        padding: 48,
+        maxZoom: selectedCorridor ? 17 : 14,
+        duration: 450,
+      })
+    }
+  }, [corridors, selectedCorridor, selectedRoadFeatures])
   const routeLines = {
     type: 'FeatureCollection',
     features: Object.entries(LINE_COLORS).flatMap(([kind, color]) => {
@@ -88,6 +112,7 @@ export default function EmergencyMap({
   return (
     <div className="map-container emergency-map">
       <Map
+        ref={mapRef}
         initialViewState={INITIAL_VIEW}
         style={{ width: '100%', height: '100%' }}
         mapStyle={
@@ -118,7 +143,7 @@ export default function EmergencyMap({
         }}
       >
         <NavigationControl position="top-right" />
-        {roads && (
+        {localBaseMap && roads && (
           <Source
             id="emergency-local-roads"
             type="geojson"
@@ -166,6 +191,24 @@ export default function EmergencyMap({
             />
           </Source>
         )}
+        {selectedRoadFeatures.length > 0 && (
+          <Source
+            id="emergency-corridor-road"
+            type="geojson"
+            data={{ type: 'FeatureCollection', features: selectedRoadFeatures }}
+            attribution="© OpenStreetMap contributors"
+          >
+            <Layer
+              id="emergency-corridor-road-context"
+              type="line"
+              paint={{
+                'line-color': '#4338ca',
+                'line-width': 5,
+                'line-dasharray': [2, 1.4],
+              }}
+            />
+          </Source>
+        )}
         {corridors?.features.length > 0 && (
           <Source id="emergency-corridors" type="geojson" data={corridors}>
             <Layer
@@ -176,16 +219,21 @@ export default function EmergencyMap({
             <Layer
               id={CORRIDOR_LAYER}
               type="line"
-              paint={{
-                'line-color': [
-                  'case',
-                  ['==', ['get', 'edge'], selectedCorridor ?? -1],
-                  '#0f172a',
-                  '#155e75',
-                ],
-                'line-width': 5,
-              }}
+              paint={{ 'line-color': '#155e75', 'line-width': 5 }}
             />
+            {selectedCorridor && (
+              <Layer
+                id="emergency-corridor-selected"
+                type="line"
+                filter={[
+                  'in',
+                  ['get', 'edge'],
+                  ['literal', selectedCorridor.features.map(({ id }) => id)],
+                ]}
+                layout={{ 'line-cap': 'round' }}
+                paint={{ 'line-color': '#0f172a', 'line-width': 8 }}
+              />
+            )}
           </Source>
         )}
         {mode !== 'vulnerability' &&

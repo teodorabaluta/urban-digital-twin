@@ -45,12 +45,14 @@ export const translations = {
       cellDetails: 'Cell accessibility',
       corridors: 'Show vulnerable corridors',
       corridorMethod:
-        'Highlights up to 20 road segments shared by the most estimated routes. These counts measure route overlap for grid cells.',
-      corridorSegment: 'Highlighted road segment',
-      selectCorridor: 'Select a segment',
+        'Highlights roads with frequently used segments in the estimated routes. Select a road to focus the map.',
+      corridorRoad: 'Highlighted road',
+      corridorRoadContext:
+        'The solid line marks ranked segments. The dashed line shows the rest of the road where it is mapped.',
+      selectCorridor: 'Select a road',
       noCorridors: 'No corridor data is available for this view.',
       corridorCells:
-        'Used by routes for {count} of {total} cells with estimated access.',
+        'The most-used segment on this road serves routes for {count} of {total} cells with estimated access.',
       whyMissing:
         'There is insufficient road or facility data to assess the selected view.',
       whyInaccessible:
@@ -565,12 +567,14 @@ export const translations = {
       cellDetails: 'Accesibilitatea celulei',
       corridors: 'Arată coridoarele vulnerabile',
       corridorMethod:
-        'Evidențiază până la 20 de segmente folosite de rutele estimate pentru cele mai multe celule.',
-      corridorSegment: 'Segment rutier evidențiat',
-      selectCorridor: 'Alege un segment',
+        'Evidențiază drumurile cu segmente folosite frecvent de rutele estimate. Alege un drum pentru a-l încadra pe hartă.',
+      corridorRoad: 'Drum evidențiat',
+      corridorRoadContext:
+        'Linia continuă marchează segmentele clasate. Linia întreruptă arată restul drumului, acolo unde este cartografiat.',
+      selectCorridor: 'Alege un drum',
       noCorridors: 'Nu există date despre coridoare pentru această afișare.',
       corridorCells:
-        'Folosit de rutele pentru {count} din {total} de celule cu acces estimat.',
+        'Segmentul cel mai folosit al acestui drum apare pe rutele pentru {count} din {total} de celule cu acces estimat.',
       whyMissing:
         'Datele despre drumuri sau facilități sunt insuficiente pentru categoria selectată.',
       whyInaccessible:

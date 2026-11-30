@@ -34,6 +34,7 @@ Urban Digital Twin: seismic risk analysis and simulation for buildings in Buchar
 - Emergency Management reuses OSM facility retrieval, the directed traffic graph and the fixed modeled baseline. Cache vulnerability by the OSM facility snapshot and keep missing inputs distinct from graph-inaccessible locations. `EMERGENCY_CELL_SIZE_M`, `EMERGENCY_REFERENCE_HOUR` and `EMERGENCY_THRESHOLDS_MINUTES` configure the analysis.
 - Emergency Management falls back to the local OSM road layer if the MapTiler style fails. Its entry point has no dependency on the seismic database.
 - Rank emergency corridors by the number of distinct grid cells whose reference routes use each road edge. In the combined view, include only cells with both routes and deduplicate shared edges.
+- Group ranked emergency corridor edges by street name in the selector. Keep the edge limit internal and label counts as belonging to the most-used segment. When a named street is selected, use the existing OSM road network to frame its available geometry. Use a solid line for ranked edges and a dashed line for road context.
 
 ## Commands
 

@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { fetchJson } from '../api'
 import { useLanguage } from '../languages/LanguageContext'
 import AiReport from './AiReport'
-import { EMERGENCY_COLORS, facilityLabel } from '../utils/emergency'
+import {
+  EMERGENCY_COLORS,
+  facilityLabel,
+  groupCorridorSegments,
+} from '../utils/emergency'
 import EmergencyMap from './EmergencyMap'
 import EmergencyDetails from './EmergencyDetails'
 import LanguageSwitcher from './LanguageSwitcher'
@@ -174,7 +178,15 @@ export default function EmergencyPage({ setActiveModule }) {
   const routes = mode === 'routes' ? routeRequest.data : null
   const corridors =
     mode === 'vulnerability' && showCorridors ? data?.corridors?.[metric] : null
-  const corridor = corridors?.features.find(({ id }) => id === selectedCorridor)
+  const corridorGroups = useMemo(
+    () => groupCorridorSegments(corridors?.features ?? []),
+    [corridors],
+  )
+  const corridor = corridorGroups.find(({ id }) => id === selectedCorridor)
+  const selectCorridor = (id) => {
+    setSelectedCorridor(id)
+    setSelectedCell(null)
+  }
 
   return (
     <div className="app-shell">
@@ -322,31 +334,24 @@ export default function EmergencyPage({ setActiveModule }) {
                 {showCorridors && (
                   <>
                     <p>{label('corridorMethod')}</p>
-                    {corridors?.features.length ? (
+                    {corridorGroups.length ? (
                       <label className="emergency-select">
                         <span className="filter-label">
-                          {label('corridorSegment')}
+                          {label('corridorRoad')}
                         </span>
                         <select
                           className="filter-input"
                           value={selectedCorridor ?? ''}
                           onChange={(event) =>
-                            setSelectedCorridor(
-                              event.target.value === ''
-                                ? null
-                                : Number(event.target.value),
-                            )
+                            selectCorridor(event.target.value || null)
                           }
                         >
                           <option value="">{label('selectCorridor')}</option>
-                          {corridors.features.map(
-                            ({ id, properties }, index) => (
-                              <option key={id} value={id}>
-                                {index + 1}.{' '}
-                                {properties.name || t('traffic.unnamedStreet')}
-                              </option>
-                            ),
-                          )}
+                          {corridorGroups.map(({ id, name }) => (
+                            <option key={id} value={id}>
+                              {name || t('traffic.unnamedStreet')}
+                            </option>
+                          ))}
                         </select>
                       </label>
                     ) : (
@@ -428,13 +433,14 @@ export default function EmergencyPage({ setActiveModule }) {
         </section>
         {corridor && (
           <section className="panel emergency-details">
-            <h2>{corridor.properties.name || t('traffic.unnamedStreet')}</h2>
+            <h2>{corridor.name || t('traffic.unnamedStreet')}</h2>
             <p>
               {t('emergency.corridorCells', {
-                count: corridor.properties.cells,
-                total: corridor.properties.routedCells,
+                count: corridor.features[0].properties.cells,
+                total: corridor.features[0].properties.routedCells,
               })}
             </p>
+            {corridor.name && <p>{label('corridorRoadContext')}</p>}
           </section>
         )}
         <EmergencyDetails
@@ -466,10 +472,12 @@ export default function EmergencyPage({ setActiveModule }) {
           metric={metric}
           grid={grid}
           corridors={corridors}
-          selectedCorridor={selectedCorridor}
+          selectedCorridor={corridor}
           onCorridor={(edge) => {
-            setSelectedCorridor(edge)
-            setSelectedCell(null)
+            const road = corridorGroups.find(({ features }) =>
+              features.some(({ id }) => id === edge),
+            )
+            if (road) selectCorridor(road.id)
           }}
           facilities={
             mode === 'facilities'
