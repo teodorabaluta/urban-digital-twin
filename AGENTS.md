@@ -67,6 +67,7 @@ Tests live under service-local flow folders: `ai/tests/{traffic,environment,assi
 - Keep scripts grouped by product flow: backend risk-building scripts under `backend/scripts/risk-buildings`, and OSM road preparation under `ai/scripts/traffic`.
 - Historical PM background training runs on demand via the offline `ai/scripts/forecast/train.py` archive options. Use CAMS forecast runs, Open-Meteo Single Runs weather and EEA observations, preserving issue and reporting times and the chronological acceptance gate. Keep ADS credentials outside versioned files.
 - Print the model's 24-hour holdout MAE, RMSE, R², and MBE against EEA observations in the training CLI. Retain per-horizon scores in the report.
+- The repository includes the November 2026 forecast data snapshot with source attribution in `ai/forecast-data/README.md` and the corresponding experimental artifacts in `models/`. Keep new local downloads and artifacts ignored unless the owner explicitly asks to publish them.
 - Credit CAMS European Air Quality Forecasts (DOI 10.24381/a4005cee, CC BY 4.0) in the Environmental Monitoring provenance and README. Describe UrbanFlow processing and identify the corrected predictions as independent estimates.
 - Frontend code is formatted with Prettier (`.prettierrc`): run `npm run format` and `npm run lint` in `frontend/` before finishing.
 - **Always** update `README.md` and `AGENTS.md` in the same change whenever you add or change a feature, API, env variable, structure or startup step (including the Mermaid diagrams). Do not leave docs for later.

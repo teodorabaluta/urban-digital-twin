@@ -420,6 +420,8 @@ In Green Spaces, choosing a sector updates the mapped area, coverage, and counts
 - The training script displays MAE, RMSE, R² and mean bias error against observed EEA values at the 24-hour horizon. The JSON report includes metrics for every evaluated horizon.
 
 **CAMS data attribution.** Copernicus Atmosphere Monitoring Service (CAMS) European Air Quality Forecasts, [DOI 10.24381/a4005cee](https://doi.org/10.24381/a4005cee), licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). UrbanFlow processes the original forecasts and may correct them with its machine learning models. The resulting predictions are independent estimates and are not official Copernicus forecasts.
+
+The November 2026 training inputs, prepared dataset and evaluation are available in the [Bucharest forecast data snapshot](ai/forecast-data/README.md). The corresponding experimental model is tracked in `models/` and is loaded by the AI container through its existing read-only mount.
 - Tests are grouped by flow inside each service: `ai/tests/traffic`, `ai/tests/environment`, `backend/tests/address`, `backend/tests/environment`, and `frontend/tests/{routing,environment}`. Run `python -m unittest discover ai -v` from the repository root and `npm test` from `backend/` or `frontend/`.
 
 ### Emergency Management
