@@ -32,6 +32,7 @@ ai/
 | GET | `/epicenters` | Available epicenters (single source of truth) |
 | POST | `/stats/risk-classes` | Distribution of buildings by seismic risk class |
 | POST | `/simulate/earthquake` | Run a simulation |
+| POST | `/seismic/clusters` | Spatially group geocoded buildings and rank zones with a heuristic |
 | POST | `/environment/simulate` | Compare traffic emissions and PM dispersion for a scenario |
 | GET | `/environment/stations` | Recent provisional EEA station observations, when available |
 | POST | `/environment/forecast` | Gated PM2.5/PM10 correction for cached CAMS and weather grids |
@@ -111,6 +112,14 @@ Response:
 6. **Impact score** (0-100): average of weights `critical 1`, `high 0.75`, `moderate 0.45`, `low 0.15`; `riskLevel` is `high` (>= 75), `medium` (>= 45) or `low`.
 
 `js_round` reproduces JavaScript `Math.round` so results match the original backend implementation exactly.
+
+### `POST /seismic/clusters`
+
+Send `{ "buildings": [...], "radiusM": 200, "minBuildings": 5 }`. The service accepts up to 20,000 buildings. The radius range is 50–1,000 m and the minimum group size is 2–50 buildings. Unusable coordinates are skipped. The response includes ranked zones, member IDs, buffered GeoJSON polygons, statistics, and separate counts for grouped and ungrouped geocoded buildings.
+
+The public backend entry point is `GET /api/risk-zones?radius=200&min=5`. Each zone contains its centroid and the distribution of normalized risk classes, average and median construction year, count built before 1940, and up to three sectors. The apartment total sums known counts when the input includes that field.
+
+`seismic/clusters.py` groups the supplied points at the chosen scale using DBSCAN and Haversine distance. For the map, each group gets a convex hull with an approximately 40 m buffer using a local metre scale. The rank sums risk-class weight × age factor across each zone's buildings. Existing normalized classes have weights HIGH 4, MEDIUM 3, LOW 2, UNKNOWN 1 and SAFE 0.5. The age multiplier is 1.5 before 1940, 1.25 from 1940 through 1976, and 1.0 for later or unknown construction years. Equal scores are ordered by descending building count and ascending zone ID. This is unsupervised spatial analysis with a heuristic ranking. It has no training or prediction step.
 
 ## Running
 

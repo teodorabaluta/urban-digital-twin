@@ -9,6 +9,7 @@ import EmergencyPage from './components/EmergencyPage'
 import { useLanguage } from './languages/LanguageContext'
 import { moduleFromPath, pathForModule } from './routing'
 import { fetchJson } from './api'
+import { usePriorityZones } from './hooks/usePriorityZones'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './App.css'
 
@@ -18,6 +19,7 @@ function App() {
     () => moduleFromPath(window.location.pathname) ?? 'dashboard',
   )
   const emergencyActive = activeModule === 'emergency'
+  const priorityZones = usePriorityZones(activeModule === 'risk')
   const [riskBuildings, setRiskBuildings] = useState([])
   const [buildingsStatus, setBuildingsStatus] = useState('loading')
   const [simulationError, setSimulationError] = useState(null)
@@ -134,6 +136,10 @@ function App() {
   }, [filteredBuildings, emergencyActive])
 
   const displayedBuildings = simulationResult?.buildings || filteredBuildings
+  const selectPriorityZone = (id) => {
+    setSelectedBuilding(null)
+    priorityZones.select(id)
+  }
 
   const runEarthquakeSimulation = async () => {
     try {
@@ -240,6 +246,8 @@ function App() {
         setEpicenter={setEpicenter}
         epicenters={epicenters}
         riskDistribution={riskDistribution}
+        priorityZones={priorityZones}
+        selectPriorityZone={selectPriorityZone}
       />
 
       <main className="map-section">
@@ -265,6 +273,9 @@ function App() {
           selectedBuilding={selectedBuilding}
           setSelectedBuilding={setSelectedBuilding}
           epicenter={selectedEpicenter}
+          zones={priorityZones.data?.zones}
+          selectedZoneId={priorityZones.selectedZone?.id}
+          selectPriorityZone={selectPriorityZone}
         />
       </main>
     </div>

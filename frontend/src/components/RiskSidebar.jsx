@@ -2,6 +2,7 @@ import { useLanguage } from '../languages/LanguageContext'
 import ResizableSidebar from './ResizableSidebar'
 import DataProvenance from './DataProvenance'
 import AiReport from './AiReport'
+import PriorityZonesPanel from './PriorityZonesPanel'
 
 const SECTORS = [1, 2, 3, 4, 5, 6]
 
@@ -27,6 +28,8 @@ function RiskSidebar({
   setEpicenter,
   epicenters,
   riskDistribution,
+  priorityZones,
+  selectPriorityZone,
 }) {
   const { t } = useLanguage()
   const getPercent = (value) => value ?? 0
@@ -71,6 +74,8 @@ function RiskSidebar({
           ))}
         </select>
       </section>
+
+      <PriorityZonesPanel state={priorityZones} onSelect={selectPriorityZone} />
 
       <section className="panel">
         <h2>{t('sidebar.simulationTitle')}</h2>

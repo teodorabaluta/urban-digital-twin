@@ -65,7 +65,7 @@ Din cele 39 de criterii distincte, 38 intră în punctaj. Criteriile din afara s
 
 ## Verificări și limite
 
-- În ultimele verificări ale suitelor au trecut **42 de teste Python**, **17 de teste backend** și **13 teste frontend**. Testele de urgențe acoperă clasificarea OSM, selecția rutelor, decuparea grilei, clasificarea accesibilității, cache-ul si verificarea cifrelor din raport.
+- În ultimele verificări ale suitelor au trecut **51 de teste Python**, **20 de teste backend** și **16 teste frontend**. Testele zonelor prioritare acoperă gruparea, geometria, ordinea, cache-ul și randarea listei. Testele de urgențe acoperă clasificarea OSM, selecția rutelor, decuparea grilei, clasificarea accesibilității, cache-ul si verificarea cifrelor din raport.
 - Rapoartele pentru Risc, Trafic și Mediu au fost verificate anterior cu Gemini live. Raportul de Urgențe a fost testat cu răspunsuri Gemini simulate, inclusiv respingerea cifrelor neconfirmate și textul de rezervă.
 - Verificările anterioare ale API-ului local au returnat starea modelată de trafic, 7.153 căi și 2.794 de clădiri. Cererile pentru statistica spațiilor verzi și simularea seismică au expirat atunci.
 - La 30 noiembrie 2026, API-ul local a returnat 12 celule de calitate a aerului, 15 celule meteo și 48 de ore CAMS pentru prognoza de fond, cu `fallbackReason: insufficient_inputs`. Fereastra EEA de șapte zile a returnat zero observații eligibile. O verificare separată cu datele reale salvate a produs 48 de corecții orare ML.
@@ -78,6 +78,8 @@ Din cele 39 de criterii distincte, 38 intră în punctaj. Criteriile din afara s
 - Validarea observațiilor EEA. Pentru criteriul de 90% este necesar și inventarul testelor critice.
 
 ## Funcționalități suplimentare față de aplicația inițială
+
+- Zone prioritare în analiza seismică. DBSCAN grupează clădirile geocodate la scara aleasă. Harta și clasamentul prezintă zonele și statisticile lor, iar clădirile negrupate rămân vizibile. Scorul este euristic și nu face predicții.
 
 - Selecție de segmente rutiere A–B pe geometria OSM, limită de viteză și închideri de drum/arie.
 - Mod de trafic live TomTom separat de traficul modelat.

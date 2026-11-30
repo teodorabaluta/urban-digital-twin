@@ -12,3 +12,8 @@ export async function fetchJson(path, options) {
 
   return data
 }
+
+export function fetchPriorityZones({ radiusM, minBuildings }, options) {
+  const query = new URLSearchParams({ radius: radiusM, min: minBuildings })
+  return fetchJson(`/api/risk-zones?${query}`, options)
+}

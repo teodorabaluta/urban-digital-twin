@@ -23,6 +23,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 - **Dashboard** with Risk Analysis, Traffic Intelligence, Environmental Monitoring and Emergency Management.
 - **Responsive, resizable side panel**: its initial width and text size follow the screen size (1x up to 1920 px, 1.5x at 3840 px, also applied to the menu, headers and details panel), and it can be dragged (or resized with the arrow keys; double-click resets) - resizing changes the layout only (text size stays fixed and follows the screen, so a wider panel fits more per line). The width is saved in localStorage.
 - **Interactive map** (MapLibre GL + MapTiler) showing buildings at seismic risk, colored by risk class.
+- **Priority zones** in Risk Analysis, with a ranked list, selectable map polygons and adjustable spatial grouping.
 - **Filtering** by sector and address search.
 - **Building details**: street, number, sector, year built, risk class.
 - **Earthquake simulation**: configurable magnitude (1-15), Vrancea or Bucharest epicenter, propagation circles (50/100/150/200 km), per-building impact level (`critical`, `high`, `moderate`, ...), aggregated statistics and an automatically generated text assessment.
@@ -368,6 +369,23 @@ Request:
 
 Response: a summary (building counts per impact level), a text assessment and the list of buildings with their `impact_level` and distance from the epicenter. The backend loads the buildings and delegates the calculation to the AI service.
 
+### Seismic priority zones
+
+The **Priority zones** layer is on by default in Risk Analysis. The dashed outlines and rank labels identify zones. Click the map or ranked list to see the zone's building counts, construction years, sectors and heuristic score. The building markers remain available, and the panel counts the geocoded buildings outside any zone. Zone grouping covers the citywide input, independently of the individual building filters.
+
+`GET /api/risk-zones?radius=200&min=5` accepts a radius from 50 to 1,000 m and a minimum group size from 2 to 50 buildings. Express validates the parameters and caches the Python response per parameter pair for five minutes. Changing either slider requests fresh zones after a short debounce.
+
+```mermaid
+flowchart LR
+    M[Risk Analysis map and sidebar] -->|GET /api/risk-zones| B[Express cache]
+    DB[(Geocoded buildings)] --> B
+    B -->|POST /seismic/clusters| P[Python: DBSCAN and heuristic ranking]
+    P --> B
+    B --> M
+```
+
+Zones are spatial groupings at the chosen radius and minimum size. The ranking sums explicit risk and age weights as a heuristic without a trained or predictive model. [Scoring constants and response fields](ai/README.md#post-seismicclusters)
+
 ### Traffic Intelligence
 
 The page has two modes: **Live traffic** (real-time TomTom Traffic Flow tiles, proxied by the backend so the key stays server-side; needs `TOMTOM_API_KEY`) and **Simulation** (below). MapTiler stays the base map; TomTom is used only for the traffic layer, subject to its terms of use.
@@ -455,6 +473,7 @@ Express shares one public Overpass request across concurrent loads and caches su
 - `GET /epicenters`: list of epicenters (`key`, `name`, `latitude`, `longitude`); the single source of truth, also exposed by the backend as `GET /api/epicenters`.
 - `POST /stats/risk-classes`: body `{ "risk_classes": [...] }`; returns counts and RsI/RsII/RsIII percentages (backend: `POST /api/risk-stats`).
 - `POST /simulate/earthquake`: body `{ "magnitude": 7.4, "epicenter": "vrancea", "lang": "ro", "buildings": [...] }` (each building needs `latitude`, `longitude`; `risk_class`, `year_built` and any other fields are optional and passed through). Returns the same `{ summary, assessment, buildings }` payload described above. Invalid magnitude (outside 1-15) returns `422`.
+- `POST /seismic/clusters`: groups geocoded buildings at the chosen radius and minimum group size using DBSCAN. The priority ranking uses documented risk and age weights as a heuristic. It has no training or prediction step. [Parameters and scoring](ai/README.md#post-seismicclusters)
 - If the AI service is unreachable, the backend responds with `502 { "error": "AI service unavailable" }`.
 
 ## Data model

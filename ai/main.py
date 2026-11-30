@@ -4,6 +4,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from assistant.routes import router as assistant_router
+from seismic.clusters import (
+    compute_zones, DEFAULT_MIN_BUILDINGS, DEFAULT_RADIUS_M, MAX_BUILDINGS, MIN_BUILDINGS_LIMITS, RADIUS_LIMITS,
+)
 from seismic.impact import EPICENTERS, simulate_earthquake
 from seismic.stats import get_risk_distribution
 from traffic.service import get_network, list_roads, simulate_traffic
@@ -85,6 +88,18 @@ class EarthquakeRequest(BaseModel):
     buildings: list[Building]
 
 
+class ClusterBuilding(Building):
+    # Coordinate validation is per building, so unusable points can be skipped.
+    latitude: Any = None
+    longitude: Any = None
+
+
+class ClusterRequest(BaseModel):
+    buildings: list[ClusterBuilding] = Field(max_length=MAX_BUILDINGS)
+    radiusM: float = Field(default=DEFAULT_RADIUS_M, ge=RADIUS_LIMITS[0], le=RADIUS_LIMITS[1])
+    minBuildings: int = Field(default=DEFAULT_MIN_BUILDINGS, ge=MIN_BUILDINGS_LIMITS[0], le=MIN_BUILDINGS_LIMITS[1])
+
+
 class RiskStatsRequest(BaseModel):
     risk_classes: list[str | None]
 
@@ -125,6 +140,15 @@ def earthquake(request: EarthquakeRequest):
         request.epicenter,
         [building.model_dump() for building in request.buildings],
         request.lang,
+    )
+
+
+@app.post("/seismic/clusters")
+def seismic_clusters(request: ClusterRequest):
+    return compute_zones(
+        [building.model_dump() for building in request.buildings],
+        request.radiusM,
+        request.minBuildings,
     )
 
 

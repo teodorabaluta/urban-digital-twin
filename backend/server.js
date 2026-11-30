@@ -3,6 +3,7 @@ const cors = require('cors')
 require('./config/env')
 
 const riskZonesRoutes = require('./routes/riskZones')
+const priorityZonesRoutes = require('./routes/priorityZones')
 const analyticsRoutes = require('./routes/analytics')
 const simulationsRoutes = require('./routes/simulations')
 const trafficRoutes = require('./routes/traffic')
@@ -34,6 +35,7 @@ app.get('/health', (req, res) => {
 })
 
 app.use('/api/risk-buildings', riskZonesRoutes)
+app.use('/api/risk-zones', priorityZonesRoutes)
 app.use('/api/simulations', simulationsRoutes)
 app.use('/api/traffic', trafficRoutes)
 app.use('/api/environment', environmentRoutes)

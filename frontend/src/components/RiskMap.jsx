@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import Map, {
   NavigationControl,
   Marker,
@@ -10,6 +10,7 @@ import { useLanguage } from '../languages/LanguageContext'
 import { createCircle } from '../utils/geo'
 
 const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY
+const PRIORITY_ZONE_LAYERS = ['priority-zones-fill', 'priority-zones-rank']
 
 const INITIAL_VIEW_STATE = {
   longitude: 26.1025,
@@ -24,9 +25,37 @@ function RiskMap({
   selectedBuilding,
   setSelectedBuilding,
   epicenter,
+  zones,
+  selectedZoneId,
+  selectPriorityZone,
 }) {
   const { t } = useLanguage()
   const mapRef = useRef(null)
+  const zoneFeatures = useMemo(
+    () =>
+      zones?.length
+        ? {
+            type: 'FeatureCollection',
+            features: zones.flatMap(({ id, rank, polygon, centroid }) => [
+              {
+                type: 'Feature',
+                properties: { zoneId: id, rank },
+                geometry: polygon,
+              },
+              {
+                type: 'Feature',
+                properties: { zoneId: id, rank },
+                geometry: {
+                  type: 'Point',
+                  coordinates: [centroid.longitude, centroid.latitude],
+                },
+              },
+            ]),
+          }
+        : null,
+    [zones],
+  )
+  const selectedZone = ['==', ['get', 'zoneId'], selectedZoneId ?? 0]
 
   const handleMapLoad = () => {
     const map = mapRef.current?.getMap()
@@ -186,11 +215,56 @@ function RiskMap({
         ref={mapRef}
         initialViewState={INITIAL_VIEW_STATE}
         onLoad={handleMapLoad}
+        interactiveLayerIds={zoneFeatures ? PRIORITY_ZONE_LAYERS : undefined}
+        onClick={(event) => {
+          const id = event.features?.[0]?.properties?.zoneId
+          if (id != null) selectPriorityZone(id)
+        }}
         style={{ width: '100%', height: '100%' }}
         mapStyle={`https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`}
         antialias={true}
       >
         <NavigationControl position="top-right" />
+
+        {zoneFeatures && (
+          <Source id="priority-zones" type="geojson" data={zoneFeatures}>
+            <Layer
+              id="priority-zones-fill"
+              type="fill"
+              filter={['==', ['geometry-type'], 'Polygon']}
+              paint={{
+                'fill-color': '#4f46e5',
+                'fill-opacity': ['case', selectedZone, 0.3, 0.16],
+              }}
+            />
+            <Layer
+              id="priority-zones-outline"
+              type="line"
+              filter={['==', ['geometry-type'], 'Polygon']}
+              paint={{
+                'line-color': '#4338ca',
+                'line-width': ['case', selectedZone, 3, 2],
+                'line-dasharray': [2, 2],
+              }}
+            />
+            <Layer
+              id="priority-zones-rank"
+              type="symbol"
+              filter={['==', ['geometry-type'], 'Point']}
+              layout={{
+                'text-field': ['to-string', ['get', 'rank']],
+                'text-size': 16,
+                'text-offset': [0, -1.2],
+                'text-allow-overlap': true,
+              }}
+              paint={{
+                'text-color': '#312e81',
+                'text-halo-color': '#ffffff',
+                'text-halo-width': 2,
+              }}
+            />
+          </Source>
+        )}
 
         {epicenter && (
           <>

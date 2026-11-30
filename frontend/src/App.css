@@ -111,6 +111,40 @@ body.resizing-sidebar {
   background: #3b82f6;
 }
 
+.priority-zones-panel > .filter-label {
+  display: block;
+}
+
+.priority-zone-list {
+  list-style: none;
+  margin: 12px 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.priority-zone-list button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+}
+
+.priority-zone-details {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.priority-zone-details h3,
+.priority-zone-details dl,
+.priority-zone-details dd {
+  margin: 0;
+}
+
+.priority-zone-details dd {
+  font-weight: 600;
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

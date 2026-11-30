@@ -21,6 +21,7 @@ backend/
 ├── config/db.js                  # PostgreSQL connection pool (DB_* env vars)
 ├── routes/
 │   ├── riskZones.js              # GET /api/risk-buildings
+│   ├── priorityZones.js          # GET /api/risk-zones
 │   ├── simulations.js            # POST /api/simulations/earthquake
 │   ├── assistant.js              # /api/assistant: status and AI report proxy (rate limited)
 │   └── analytics.js              # GET /api/epicenters, POST /api/risk-stats (proxy to AI)
@@ -39,6 +40,7 @@ backend/
 |--------|------|-------------|
 | GET | `/` | Health check |
 | GET | `/api/risk-buildings` | Up to 5,000 buildings that have coordinates |
+| GET | `/api/risk-zones?radius=200&min=5` | Ranked citywide spatial groups of geocoded buildings |
 | GET | `/api/epicenters` | Epicenter list, proxied from the AI service |
 | POST | `/api/risk-stats` | Body `{ risk_classes: [...] }`; risk-class distribution computed by the AI service |
 | POST | `/api/simulations/earthquake` | Body `{ magnitude (1-15), epicenter: "vrancea" \| "bucharest" }` |
@@ -64,6 +66,10 @@ Errors:
 4. Return the AI service response unchanged (`summary`, `assessment`, `buildings`).
 
 The backend contains no impact logic; change it in `ai/seismic/impact.py`.
+
+### Priority zones
+
+`routes/priorityZones.js` validates numeric `radius` and integer `min`, clamps them to 50–1,000 m and 2–50 buildings, and uses defaults of 200 m and 5 buildings. Malformed parameters return `400`. It loads geocoded records through `findGeocodedBuildings()`, proxies to `POST /seismic/clusters` using `postAi`, and caches successful responses for five minutes per pair of parameters. Upstream errors return `502`. The database schema has no apartment count field. Python owns the grouping and heuristic score. [Method and scoring weights](../ai/README.md#post-seismicclusters)
 
 ## Configuration
 
