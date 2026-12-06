@@ -1,14 +1,13 @@
-const { contains, elementFeature, requestOverpass } = require('./environment')
+const { CITY_BBOX, contains, elementFeature, requestOverpass } = require('./environment')
+const { readOsmSnapshot } = require('./osmSnapshot')
 
-const QUERY = `[out:json][timeout:35];
-relation["boundary"="administrative"]["ISO3166-2"="RO-B"]->.bucharest;
-.bucharest map_to_area->.city;
+const FACILITIES_QUERY = `[out:json][timeout:35];
 (
-  .bucharest;
-  relation["boundary"="administrative"]["admin_level"="9"](area.city);
-  nwr["amenity"~"^(hospital|fire_station)$"](area.city);
-  nwr["healthcare"="hospital"](area.city);
-  nwr["emergency"="emergency_ward"](area.city);
+  relation["boundary"="administrative"]["ISO3166-2"="RO-B"];
+  relation["boundary"="administrative"]["admin_level"="9"](${CITY_BBOX});
+  nwr["amenity"~"^(hospital|fire_station)$"](${CITY_BBOX});
+  nwr["healthcare"="hospital"](${CITY_BBOX});
+  nwr["emergency"="emergency_ward"](${CITY_BBOX});
 );
 out geom;`
 const CACHE_MS = 6 * 60 * 60 * 1000
@@ -66,7 +65,7 @@ function parseFacilities(elements) {
     seen.add(id)
     const geometry = element.type === 'node' ? null : elementFeature(element)?.geometry
     const point = getPoint(element, geometry)
-    if (!point || (boundary && !contains(boundary, point) && !geometry)) continue
+    if (!point || (boundary && !contains(boundary, point))) continue
     const [lon, lat] = point
     const area = sectors.find((sector) => contains(sector.geometry, point))
     const emergencyDepartment = !isHospital ? null
@@ -99,11 +98,11 @@ function createFacilityLoader(request = requestOverpass, now = Date.now) {
     if (cached?.expiresAt > now()) return cached.value
     if (!pending) {
       pending = Promise.resolve().then(async () => {
-        const data = await request(QUERY, 0)
+        const data = await readOsmSnapshot('emergency-facilities') ?? await request(FACILITIES_QUERY, 0)
         if (data.remark) throw new Error('Overpass returned an incomplete result')
         const parsed = parseFacilities(data.elements ?? [])
-        if (!parsed.boundary && !parsed.facilities.length) throw new Error('Bucharest OSM data unavailable')
-        const value = { ...parsed, fetchedAt: new Date(now()).toISOString() }
+        if (!parsed.boundary) throw new Error('Bucharest OSM boundary unavailable')
+        const value = { ...parsed, fetchedAt: data.sourceDate ?? new Date(now()).toISOString() }
         cached = { value, expiresAt: now() + CACHE_MS }
         return value
       }).catch((error) => {
@@ -119,4 +118,4 @@ function createFacilityLoader(request = requestOverpass, now = Date.now) {
   }
 }
 
-module.exports = { getFacilityData: createFacilityLoader(), createFacilityLoader, parseFacilities }
+module.exports = { getFacilityData: createFacilityLoader(), createFacilityLoader, parseFacilities, FACILITIES_QUERY }

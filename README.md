@@ -62,6 +62,8 @@ OSM parks and green-space polygons are retrieved through Overpass and cached for
 
 Overpass timeouts trigger up to three retries, each with the configured provider timeout (40 seconds by default). If all attempts fail, the backend returns previously cached green-space data when available.
 
+Azure reads a validated OpenStreetMap snapshot for green spaces and emergency facilities from persistent VM storage. This lets both maps load during Overpass outages. The green-space provenance shows the date of the OpenStreetMap extract. See [Azure deployment](AZURE_DEPLOYMENT.md) for the refresh procedure.
+
 Traffic emissions use `E = Q × L × EF(v)`: existing modeled road flow `Q` (vehicles/hour), OSM segment length `L` (km), and EMEP/EEA Tier 1 factors. The configurable default mix (54% petrol cars, 36% diesel cars, 8% diesel light commercial vehicles, 2% heavy vehicles) and fuel-use assumptions are estimates, not measured Bucharest fleet counts. Exhaust factors use a transparent U-shaped speed multiplier normalized at 50 km/h; this is a screening assumption, not a locally calibrated COPERT curve. Non-exhaust PM uses guidebook speed corrections. NOx is an emitted species, distinct from atmospheric NO2 concentration. PM2.5 and PM10 include Tier 1 exhaust PM and speed-corrected non-exhaust wear proxies; CO2 uses guidebook fuel factors. Tier 1 fleet assumptions can overstate emissions from newer vehicles.
 
 Traffic scenarios are recalculated by the AI graph simulator before baseline and simulated road emissions are estimated. For PM2.5 and PM10 only, incremental concentration changes are estimated at CAMS grid points with a steady Gaussian screening plume, neutral stability, simplified urban dispersion coefficients, wind speed/direction and a near-ground release at each modeled road's representative point. Only the traffic-emission difference is dispersed and added to the modeled Open-Meteo background, avoiding a second addition of baseline traffic. These are simulated screening estimates, not measurements or regulatory dispersion predictions. Street-canyon flow, terrain, chemistry, deposition and time-varying stability are omitted. NO2 chemistry is not modeled, so NOx emissions are shown without an NO2 concentration delta. Calm or missing wind leaves emissions available and concentration differences unavailable.
@@ -165,6 +167,9 @@ flowchart LR
     G -->|address| MT[MapTiler Geocoding API]
     MT -->|lat, lon| G
     G -->|Bucharest bounding-box check<br/>UPDATE lat/lon + geocoding_status| T
+    OSM[OpenStreetMap extract via Geofabrik] --> M[Offline address matching]
+    T -->|rows without coordinates| M
+    M -->|unique address inside Bucharest| T
     T --> API[Backend API]
 ```
 
@@ -321,6 +326,7 @@ The versioned root `.env.local` contains shared public settings. The local backe
 | `ENV_PROVIDER_TIMEOUT_MS` | backend | `40000` | Timeout for Open-Meteo and Overpass requests |
 | `ENV_PROVIDER_CACHE_MS` | backend | `1800000` | Air-quality/weather memory-cache lifetime |
 | `ENV_GREEN_CACHE_MS` | backend | `21600000` | OSM green-space memory-cache lifetime |
+| `OSM_SNAPSHOT_DIR` | backend | unset | Directory of validated OSM snapshots for green spaces and emergency facilities. Azure sets it to `/osm-snapshots`. |
 | `EEA_STATIONS_CACHE_SECONDS` | AI | `1800` | EEA station-result cache lifetime |
 | `FORECAST_MODEL_DIR` | AI and offline training | `/models` in Compose, `../models` when training from `ai/` | Directory for the validation manifest and quantile artifacts |
 | `FORECAST_DATA_DIR` / `FORECAST_GATE_MARGIN` | Offline forecast tools | `forecast-data` / `0.10` | Local Parquet directory and minimum holdout MAE reduction |
@@ -494,7 +500,7 @@ Table `risk_buildings`:
 | `risk_class` | text | Latest seismic risk classification |
 | `geocode_address_short` | text | Address used for geocoding |
 | `latitude`, `longitude` | double | Coordinates (after geocoding) |
-| `geocoding_status` | text | `success`, `failed` or `invalid` |
+| `geocoding_status` | text | `success`, `failed`, `invalid` or `osm_address_match` |
 
 ## Loading data and geocoding
 
@@ -513,9 +519,11 @@ The database started with Docker is **empty**: `data/RiscSeismic.csv` has no coo
 
 **MapTiler key**: create a free account at https://cloud.maptiler.com and generate a key. Put `MAPTILER_API_KEY=...` in a root `.env` (git-ignored) so Compose passes it to the backend. Each developer can use their own free key; a shared team key also works but should be shared privately, never committed.
 
+**Offline address matching** uses an OpenStreetMap extract and a local OSM snapshot containing the Bucharest boundary. The matcher previews changes by default and fills missing coordinates only for unique street and house-number matches. The map and simulation cover the records with coordinates. See [Azure deployment](AZURE_DEPLOYMENT.md#risk-building-coordinates) for the procedure and attribution.
+
 ## Troubleshooting
 
-- **Blank page / map without buildings**: check `curl http://localhost:5000/api/risk-buildings`. A `500` means the table or the DB connection is missing; `[]` means the table is empty.
+- **Blank page / map without buildings**: check `curl http://localhost:5000/api/risk-buildings`. A `500` can indicate a missing table or database connection. `[]` means there are no geocoded rows, even when the CSV import succeeded.
 - **Another service on port 5000** (e.g. a local backend or WSL relay): stop it, otherwise the browser will not reach the container.
 - **Clone fails at checkout on Windows**: the repo contains a `*:Zone.Identifier` file whose name is invalid on Windows; exclude it (sparse-checkout) or delete it from the repo.
 - **`dotenv ... injecting env (0)` messages** in containers are normal: variables come from Compose, not from a `.env` file.

@@ -1,6 +1,26 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { mkdtemp, writeFile, rm, rmdir } = require('node:fs/promises')
+const { tmpdir } = require('node:os')
+const { join } = require('node:path')
 const { getAirQuality, getGreenSpaces } = require('../../services/environment')
+const { readOsmSnapshot } = require('../../services/osmSnapshot')
+
+test('a local OSM snapshot retains its provider timestamp and rejects missing data', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'urbanflow-osm-'))
+  const file = join(directory, 'green-spaces.json')
+  t.after(async () => {
+    await rm(file, { force: true })
+    await rmdir(directory)
+  })
+  assert.equal(await readOsmSnapshot('green-spaces', directory), null)
+  const sourceDate = '2026-11-30T12:00:00Z'
+  const elements = [{ type: 'way', id: 1 }]
+  await writeFile(file, JSON.stringify({ elements, sourceDate }))
+  assert.deepEqual(await readOsmSnapshot('green-spaces', directory), { elements, sourceDate, snapshot: true })
+  await writeFile(file, JSON.stringify({ elements: [], sourceDate }))
+  await assert.rejects(readOsmSnapshot('green-spaces', directory), /Invalid OpenStreetMap snapshot/)
+})
 
 test('Open-Meteo provider failures reject for graceful route-level handling', async () => {
   const originalFetch = global.fetch

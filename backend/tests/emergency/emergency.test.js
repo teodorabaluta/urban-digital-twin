@@ -11,6 +11,13 @@ const buildings = [
   node(4, { amenity: 'fire_station', name: 'Stația A' }, 26.12),
   node(5, { emergency: 'yes', amenity: 'pharmacy' }),
 ]
+const boundary = {
+  type: 'relation', id: 20, tags: { 'ISO3166-2': 'RO-B', boundary: 'administrative' },
+  members: [{
+    role: 'outer', geometry: [[26, 44.4], [26.2, 44.4], [26.2, 44.5], [26, 44.5], [26, 44.4]]
+      .map(([lon, lat]) => ({ lon, lat })),
+  }],
+}
 
 test('recognizes OSM facility tags, merges duplicates, and preserves unknown values', () => {
   const { facilities } = parseFacilities(buildings)
@@ -29,10 +36,11 @@ test('facility loads share requests, cache results, and fall back only to real c
   let now = 0
   const load = createFacilityLoader(async () => {
     if (++calls > 1) throw new Error('provider unavailable')
-    return { elements: buildings }
+    return { elements: [...buildings, boundary, node(6, { amenity: 'fire_station' }, 26.3)] }
   }, () => now)
   const [first, second] = await Promise.all([load(), load()])
   assert.equal(first, second)
+  assert.equal(first.facilities.length, 3)
   assert.equal(calls, 1)
   now = 7 * 60 * 60 * 1000
   assert.equal((await load()).stale, true)

@@ -1267,7 +1267,11 @@ function EnvironmentPage({ setActiveModule }) {
           <DataProvenance
             source={greens.source}
             type="mappedFeatures"
-            rows={[['fetchedAt', greens.fetchedAt, 'timestamp']]}
+            rows={[
+              greens.sourceDate
+                ? ['osmSnapshotDate', greens.sourceDate, 'timestamp']
+                : ['fetchedAt', greens.fetchedAt, 'timestamp'],
+            ]}
           />
         ) : layer === 'pollution' && mode === 'emissions' && simulation ? (
           <DataProvenance

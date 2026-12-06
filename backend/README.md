@@ -4,6 +4,10 @@ Node.js / Express REST API for Urban Digital Twin. It reads seismic-risk buildin
 
 Environmental routes are in `routes/environment.js`; cached Open-Meteo, Overpass and green-space parsing are in `services/environment.js`. Traffic-scenario environmental calculations are delegated to the AI service. Risk-building scripts are grouped under `scripts/risk-buildings/`; tests live under `tests/<flow>/`.
 
+`scripts/risk-buildings/matchOsmAddresses.js` previews offline exact-address matches or writes missing coordinates with `--apply`. Its inputs are a public OSM address extract and the locally mounted Bucharest boundary. See [the deployment procedure](../AZURE_DEPLOYMENT.md#risk-building-coordinates).
+
+When `OSM_SNAPSHOT_DIR` is set, the green-space and emergency loaders read their corresponding validated snapshot before querying Overpass. `node scripts/osm/refreshSnapshots.js <directory> <Overpass interpreter URL>` refreshes both snapshots and validates the Bucharest sectors, boundary and facility types before publishing the files. Azure mounts the directory read-only in the backend.
+
 `GET /api/environment/forecast?hours=48` sends the cached CAMS and weather grids and their UTC offsets to the AI service. It returns the ML correction when current inputs are usable and the model passed validation or was explicitly published as experimental. The model metadata exposes both flags. Upstream failures return 502. The simulation request and route are unchanged. See the [AI forecast runbook](../ai/README.md#pm-background-forecast).
 
 ## Stack

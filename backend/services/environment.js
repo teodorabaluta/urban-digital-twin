@@ -2,12 +2,15 @@ const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast'
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
 const { points: GRID, forecastWeather: WEATHER_VARIABLES } = require('./environmentGrid.json')
+const { readOsmSnapshot } = require('./osmSnapshot')
 const CITY = {
   south: 44.31,
   north: 44.58,
   west: 25.88,
   east: 26.34,
 }
+const CITY_BBOX = `${CITY.south},${CITY.west},${CITY.north},${CITY.east}`
+const GREEN_SPACES_QUERY = `[out:json][timeout:35];(way["leisure"~"^(park|garden)$"](${CITY_BBOX});relation["leisure"~"^(park|garden)$"](${CITY_BBOX});way["landuse"~"^(grass|forest|recreation_ground)$"](${CITY_BBOX});relation["landuse"~"^(grass|forest|recreation_ground)$"](${CITY_BBOX});way["natural"="wood"](${CITY_BBOX});relation["natural"="wood"](${CITY_BBOX});relation["boundary"="administrative"]["admin_level"="9"](${CITY_BBOX}););out geom;`
 const cache = new Map()
 const providerTimeoutMs = Number(process.env.ENV_PROVIDER_TIMEOUT_MS || 40000)
 const providerCacheMs = Number(process.env.ENV_PROVIDER_CACHE_MS || 30 * 60 * 1000)
@@ -311,10 +314,8 @@ function rasterCoverage(greens, sectors, resolutionM = 100) {
 }
 
 async function loadGreenSpaces() {
-  const bbox = `${CITY.south},${CITY.west},${CITY.north},${CITY.east}`
-  const query = `[out:json][timeout:35];(way["leisure"~"^(park|garden)$"](${bbox});relation["leisure"~"^(park|garden)$"](${bbox});way["landuse"~"^(grass|forest|recreation_ground)$"](${bbox});relation["landuse"~"^(grass|forest|recreation_ground)$"](${bbox});way["natural"="wood"](${bbox});relation["natural"="wood"](${bbox});relation["boundary"="administrative"]["admin_level"="9"](${bbox}););out geom;`
   return cached('green-spaces', greenCacheMs, async () => {
-    const raw = await requestOverpass(query)
+    const raw = await readOsmSnapshot('green-spaces') ?? await requestOverpass(GREEN_SPACES_QUERY)
     const greens = []
     const sectors = []
     const seen = new Set()
@@ -351,8 +352,9 @@ async function loadGreenSpaces() {
         lowerCoverageSectors: [...sectorStats].sort((a, b) => a.coveragePercent - b.coveragePercent).slice(0, 2),
         rasterResolutionM: 100,
       },
-      fetchedAt: new Date().toISOString(),
-      source: 'OpenStreetMap via Overpass API',
+      fetchedAt: raw.sourceDate ?? new Date().toISOString(),
+      sourceDate: raw.sourceDate,
+      source: raw.snapshot ? 'OpenStreetMap' : 'OpenStreetMap via Overpass API',
       sourceUrl: 'https://www.openstreetmap.org/copyright',
       attribution: '© OpenStreetMap contributors',
       mode: 'mapped features; completeness varies',
@@ -375,6 +377,8 @@ module.exports = {
   AIR_VARIABLES,
   WEATHER_VARIABLES,
   CITY,
+  CITY_BBOX,
+  GREEN_SPACES_QUERY,
   getAirQuality,
   getTemperature,
   getGreenSpaces,

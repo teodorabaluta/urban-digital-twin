@@ -1,6 +1,6 @@
 # UrbanFlow Azure deployment
 
-The approved VM is running and [UrbanFlow is reachable over HTTPS](https://urbanflow-server.swedencentral.cloudapp.azure.com/). The first release is based on `cbbb05c41acd51c3fede5050530fffde81e8941a` plus the Azure deployment files and the backend runtime security update.
+The approved VM is running and [UrbanFlow is reachable over HTTPS](https://urbanflow-server.swedencentral.cloudapp.azure.com/). The first release is based on `cbbb05c41acd51c3fede5050530fffde81e8941a` plus the Azure deployment files and the backend runtime security update. On 6 December 2026, all 2,794 imported AMCCRS records had coordinates. Offline OpenStreetMap address matching supplied 2,018 coordinate pairs and MapTiler supplied the other 776.
 
 ## Architecture and operating cost
 
@@ -60,11 +60,29 @@ At around 60 hours per month with both app replicas provisioned, the combined 45
 - If Azure reports `NotAvailableForSubscription`, inspect the deployment activity log, policy assignments, SKU region and zone availability, and both regional and family vCPU quotas. If a browser flow fails after deployment, check the SPA route, same-origin API proxy, container health, logs, database connectivity and provider keys.
 - Azure Portal **Stop** should leave the VM **Stopped (deallocated)** to stop compute charges. Disks and an allocated public IPv4 can remain billable. Export and verify the data before separately approving deletion of the resource group or any persistent resource.
 
+## Risk building coordinates
+
+The risk building list, earthquake simulation and priority zones use geocoded records. The AMCCRS CSV includes addresses, so the import must be followed by a coordinate migration or geocoding.
+
+The 6 December 2026 backfill used OSM data from 5 December 2026 at 21:22 UTC, followed by MapTiler for the remaining rows. The pre-update backups are retained under `/opt/urbanflow/backups/` with the prefixes `risk-before-osm.` and `risk-before-maptiler.`.
+
+To backfill coordinates offline, download the timestamped [Romania PBF from Geofabrik](https://download.geofabrik.de/europe/romania.html). With `osmium` installed in a Python environment, run `python backend/scripts/risk-buildings/extractOsmAddresses.py <input.osm.pbf> <addresses.json>`. Copy the address JSON to the server and make it available to the backend container. This derived file contains street names, house numbers and node or building-center coordinates. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0, via Geofabrik.
+
+With `OSM_SNAPSHOT_DIR` configured and the emergency snapshot present, run `node scripts/risk-buildings/matchOsmAddresses.js <addresses.json>` in the backend container for a preview. Back up `risk_buildings` before rerunning with `--apply`. The script preserves existing coordinates and IDs, skips conflicting matches and reports how many records it updated. Check `/api/risk-buildings` and run a simulation through the public site afterward.
+
+For MapTiler geocoding on Azure, back up `risk_buildings` and run `docker exec urbanflow-backend-1 sh -c 'export MAPTILER_ORIGIN="$CORS_ORIGINS"; npm run geocode'`. The MapTiler key used by the backend must allow the Azure hostname. The script processes records with missing coordinates and accepts the first candidate inside the configured Bucharest bounds. Its `success` status does not establish an exact house-number match.
+
+## OpenStreetMap snapshots
+
+Azure Compose mounts `/opt/urbanflow/shared/osm-data` read-only into the backend. Set `URBANFLOW_OSM_DIR` in the Azure environment to override the host directory. The two snapshot files persist across deployments and VM restarts. They contain OpenStreetMap data and its source date. Overpass is queried only when the corresponding snapshot is absent.
+
+Refresh on demand from a checkout using `node backend/scripts/osm/refreshSnapshots.js <output-directory> <Overpass-interpreter-URL>`. Choose a published [Overpass instance](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) that permits this use. The command validates both responses before writing `green-spaces.json` and `emergency-facilities.json`. Keep the prior copies and publish the new files to the mounted directory using atomic renames. Cached results refresh within six hours. Restart the backend for immediate verification of both API endpoints.
+
 ## Validation and known limitations
 
 - The cloud release served all four module pages over HTTPS. Public checks returned HTTP 200 for backend health, road data, a TomTom tile, EEA station data, Open-Meteo air-quality data, the forecast endpoint and the report-service status. The tracked forecast model loaded on the VM. The November model remains experimental.
 - A controlled guest reboot changed the boot ID. Public HTTPS returned successfully afterward and PostgreSQL retained all 2,794 imported records.
-- If MapTiler returns HTTP 403, check that the browser key allows the production hostname.
+- If MapTiler returns HTTP 403, check that the browser key allows the production hostname. The green-space overlay, emergency facilities and their derived accessibility calculations use the OSM snapshots when available.
 - The lint and production frontend build, 19 frontend tests, 20 backend tests, 51 Python tests and Azure Compose configuration checks passed. The patched backend image reported zero vulnerabilities in its production npm dependency audit.
 - Sample during validation: the AI container used 178 MiB and the backend 15 MiB. The host reported 475 MiB of available RAM, 467 MiB of swap in use and 6.9 GiB used on the 29 GiB filesystem. These are point-in-time measurements.
 

@@ -28,7 +28,7 @@ export const translations = {
       departmentNo: 'Marked unavailable in OpenStreetMap',
       departmentUnknown: 'Not specified in OpenStreetMap',
       source: 'Data source',
-      osm: 'OpenStreetMap contributors via Overpass',
+      osm: 'OpenStreetMap contributors',
       unnamed: 'Name unavailable',
       destination: 'Destination',
       routeInstruction:
@@ -107,6 +107,7 @@ export const translations = {
       forecastMaePm25: 'PM2.5 MAE at 24 h',
       forecastMaePm10: 'PM10 MAE at 24 h',
       fetchedAt: 'Retrieved on',
+      osmSnapshotDate: 'OpenStreetMap data as of',
       scenarioHour: 'Scenario hour',
       technicalAssessment: 'Technical assessment classification',
       hypotheticalSimulation: 'Hypothetical simulation',
@@ -550,7 +551,7 @@ export const translations = {
       departmentNo: 'Marcat indisponibil în OpenStreetMap',
       departmentUnknown: 'Nespecificat în OpenStreetMap',
       source: 'Sursa datelor',
-      osm: 'Contribuitorii OpenStreetMap, prin Overpass',
+      osm: 'Contribuitorii OpenStreetMap',
       unnamed: 'Nume indisponibil',
       destination: 'Destinație',
       routeInstruction:
@@ -629,6 +630,7 @@ export const translations = {
       forecastMaePm25: 'Eroare medie PM2.5 la 24 h',
       forecastMaePm10: 'Eroare medie PM10 la 24 h',
       fetchedAt: 'Preluat la',
+      osmSnapshotDate: 'Data extrasului OpenStreetMap',
       scenarioHour: 'Ora scenariului',
       technicalAssessment: 'Încadrare din expertiză tehnică',
       hypotheticalSimulation: 'Simulare ipotetică',

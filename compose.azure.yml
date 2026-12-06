@@ -13,6 +13,9 @@ services:
     environment:
       DB_PASSWORD: ${DB_PASSWORD:?Set a PostgreSQL password in the deployment .env}
       CORS_ORIGINS: https://${URBANFLOW_HOSTNAME:?Set the public Azure DNS hostname}
+      OSM_SNAPSHOT_DIR: /osm-snapshots
+    volumes:
+      - ${URBANFLOW_OSM_DIR:-/opt/urbanflow/shared/osm-data}:/osm-snapshots:ro
     logging: *azure-logging
 
   ai:
