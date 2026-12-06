@@ -314,6 +314,8 @@ export const translations = {
       modeLive: 'Live traffic',
       liveUnavailable:
         'Live traffic is unavailable: TOMTOM_API_KEY is not set.',
+      liveStatusError: 'Could not check live traffic availability.',
+      localBaseMap: 'Showing the local OpenStreetMap road network.',
       liveNote:
         'Real-time traffic from TomTom. Switch to Simulation to test closures and speed limits.',
       liveSource:
@@ -839,6 +841,9 @@ export const translations = {
       modeLive: 'Trafic live',
       liveUnavailable:
         'Traficul live nu este disponibil: lipsește TOMTOM_API_KEY.',
+      liveStatusError:
+        'Disponibilitatea traficului live nu a putut fi verificată.',
+      localBaseMap: 'Se afișează rețeaua rutieră locală OpenStreetMap.',
       liveNote:
         'Trafic în timp real de la TomTom. Treci pe Simulare pentru a testa închideri și limite de viteză.',
       liveSource:

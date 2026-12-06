@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Map, {
   Layer,
   Marker,
@@ -6,7 +6,8 @@ import Map, {
   Source,
 } from 'react-map-gl/maplibre'
 import { API_URL } from '../api'
-import { createCircle } from '../utils/geo'
+import { useLanguage } from '../languages/LanguageContext'
+import { createCircle, LOCAL_ROAD_STYLE } from '../utils/geo'
 import {
   CLOSED_COLOR,
   CLOSED_LEVEL,
@@ -15,6 +16,7 @@ import {
 } from '../utils/traffic'
 
 const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY
+const MAPTILER_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`
 
 const EMPTY = { type: 'FeatureCollection', features: [] }
 
@@ -37,7 +39,9 @@ function TrafficMap({
   pending,
   selection = [],
 }) {
+  const { t } = useLanguage()
   const mapRef = useRef(null)
+  const [localBaseMap, setLocalBaseMap] = useState(!MAPTILER_KEY)
 
   const roadsGeoJson = useMemo(
     () => ({
@@ -114,7 +118,11 @@ function TrafficMap({
         ref={mapRef}
         initialViewState={INITIAL_VIEW_STATE}
         style={{ width: '100%', height: '100%' }}
-        mapStyle={`https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`}
+        mapStyle={localBaseMap ? LOCAL_ROAD_STYLE : MAPTILER_STYLE}
+        onError={({ error }) => {
+          if ((error?.url ?? error?.message)?.includes('/style.json'))
+            setLocalBaseMap(true)
+        }}
         cursor={tool === 'none' ? undefined : 'crosshair'}
         onClick={(event) => {
           if (tool !== 'none') {
@@ -124,22 +132,11 @@ function TrafficMap({
       >
         <NavigationControl position="top-right" />
 
-        {live && (
-          <Source
-            id="live-traffic"
-            type="raster"
-            tiles={[`${API_URL}/api/traffic/live/tiles/{z}/{x}/{y}.png`]}
-            tileSize={256}
-            maxzoom={18}
-          >
-            <Layer id="live-traffic-layer" type="raster" />
-          </Source>
-        )}
-
         <Source
           id="traffic-roads"
           type="geojson"
-          data={live ? EMPTY : roadsGeoJson}
+          data={live && !localBaseMap ? EMPTY : roadsGeoJson}
+          attribution="© OpenStreetMap contributors"
         >
           <Layer
             id="traffic-lines"
@@ -150,7 +147,7 @@ function TrafficMap({
               'line-sort-key': ['get', 'level'],
             }}
             paint={{
-              'line-color': ['get', 'color'],
+              'line-color': live ? '#8999ad' : ['get', 'color'],
               'line-opacity': 0.9,
               'line-width': [
                 'interpolate',
@@ -184,6 +181,20 @@ function TrafficMap({
             }}
           />
         </Source>
+
+        {live && (
+          <Source
+            id="live-traffic"
+            type="raster"
+            tiles={[
+              `${API_URL || window.location.origin}/api/traffic/live/tiles/{z}/{x}/{y}.png`,
+            ]}
+            tileSize={256}
+            maxzoom={18}
+          >
+            <Layer id="live-traffic-layer" type="raster" />
+          </Source>
+        )}
 
         <Source
           id="traffic-restrictions"
@@ -311,6 +322,11 @@ function TrafficMap({
             </Marker>
           ))}
       </Map>
+      {localBaseMap && roads.length > 0 && (
+        <p className="local-map-status" role="status">
+          {t('traffic.localBaseMap')}
+        </p>
+      )}
     </div>
   )
 }

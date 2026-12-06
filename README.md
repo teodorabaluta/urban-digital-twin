@@ -397,7 +397,7 @@ Zones are spatial groupings at the chosen radius and minimum size. The ranking s
 
 ### Traffic Intelligence
 
-The page has two modes: **Live traffic** (real-time TomTom Traffic Flow tiles, proxied by the backend so the key stays server-side; needs `TOMTOM_API_KEY`) and **Simulation** (below). MapTiler stays the base map; TomTom is used only for the traffic layer, subject to its terms of use.
+The page has two modes: **Live traffic** (real-time TomTom Traffic Flow tiles proxied by the backend using `TOMTOM_API_KEY`) and **Simulation** (below). If the MapTiler style fails, Traffic Intelligence displays the local OpenStreetMap roads and continues to render the selected traffic layer. The UI distinguishes a missing TomTom configuration from a failed availability check.
 
 Simulation traffic is **modelled**, not real-time: OpenStreetMap road geometry (`data/roads.json`, 7153 segments, regenerate with `python ai/scripts/traffic/fetch_roads.py`) combined with a typical hourly demand profile and a volume/capacity speed model. No open real-time feed exists for Bucharest; a provider such as TomTom Traffic Flow (API key required) could be plugged in later.
 

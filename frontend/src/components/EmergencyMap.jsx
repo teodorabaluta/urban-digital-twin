@@ -14,23 +14,13 @@ import {
 import { useLanguage } from '../languages/LanguageContext'
 import { fetchJson } from '../api'
 import { pointInGeometry } from '../utils/environment'
+import { LOCAL_ROAD_STYLE } from '../utils/geo'
 
 const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY
 const INITIAL_VIEW = { latitude: 44.4268, longitude: 26.1025, zoom: 11 }
 const CELL_LAYER = 'emergency-cells'
 const CORRIDOR_LAYER = 'emergency-corridor-lines'
 const LINE_COLORS = { hospital: '#2563eb', fireStation: '#dc2626' }
-const ROAD_STYLE = {
-  version: 8,
-  sources: {},
-  layers: [
-    {
-      id: 'local-background',
-      type: 'background',
-      paint: { 'background-color': '#edf2f7' },
-    },
-  ],
-}
 
 export default function EmergencyMap({
   mode,
@@ -117,7 +107,7 @@ export default function EmergencyMap({
         style={{ width: '100%', height: '100%' }}
         mapStyle={
           localBaseMap
-            ? ROAD_STYLE
+            ? LOCAL_ROAD_STYLE
             : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`
         }
         onError={({ error }) => {
@@ -275,7 +265,7 @@ export default function EmergencyMap({
         )}
       </Map>
       {localBaseMap && (
-        <p className="emergency-map-status" role="status">
+        <p className="local-map-status" role="status">
           {t(roads ? 'emergency.localBaseMap' : 'emergency.baseMapUnavailable')}
         </p>
       )}

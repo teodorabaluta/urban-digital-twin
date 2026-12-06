@@ -1,3 +1,15 @@
+export const LOCAL_ROAD_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [
+    {
+      id: 'local-background',
+      type: 'background',
+      paint: { 'background-color': '#edf2f7' },
+    },
+  ],
+}
+
 // GeoJSON polygon approximating a circle (64 points) around a point
 export function createCircle({ latitude, longitude }, radiusKm) {
   const points = []

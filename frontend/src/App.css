@@ -1487,7 +1487,7 @@ body.resizing-sidebar {
   position: relative;
 }
 
-.emergency-map-status {
+.local-map-status {
   position: absolute;
   top: 12px;
   left: 12px;

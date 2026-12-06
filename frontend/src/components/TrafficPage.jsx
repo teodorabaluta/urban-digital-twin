@@ -32,13 +32,27 @@ function TrafficPage({ setActiveModule }) {
   const [selection, setSelection] = useState([])
   const [focus, setFocus] = useState(null)
   const [mode, setMode] = useState('simulation')
-  const [liveAvailable, setLiveAvailable] = useState(false)
+  const [liveStatus, setLiveStatus] = useState('checking')
+  const liveAvailable = liveStatus === 'available'
   const live = mode === 'live'
 
   useEffect(() => {
-    fetchJson('/api/traffic/live/status')
-      .then((data) => setLiveAvailable(data.available))
-      .catch(() => setLiveAvailable(false))
+    const controller = new AbortController()
+    fetchJson('/api/traffic/live/status', {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then((data) => {
+        if (typeof data?.available !== 'boolean') {
+          setLiveStatus('error')
+          return
+        }
+        setLiveStatus(data.available ? 'available' : 'unconfigured')
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') setLiveStatus('error')
+      })
+    return () => controller.abort()
   }, [])
 
   useEffect(() => {
@@ -198,7 +212,10 @@ function TrafficPage({ setActiveModule }) {
               </button>
             ))}
           </div>
-          {!liveAvailable && <p>{t('traffic.liveUnavailable')}</p>}
+          {liveStatus === 'unconfigured' && (
+            <p>{t('traffic.liveUnavailable')}</p>
+          )}
+          {liveStatus === 'error' && <p>{t('traffic.liveStatusError')}</p>}
           {live && <p>{t('traffic.liveNote')}</p>}
           {(live || state) && (
             <DataProvenance
