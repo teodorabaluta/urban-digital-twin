@@ -1,0 +1,12 @@
+{$URBANFLOW_HOSTNAME} {
+	encode zstd gzip
+
+	@backend path /api/* /health
+	handle @backend {
+		reverse_proxy backend:5000
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}

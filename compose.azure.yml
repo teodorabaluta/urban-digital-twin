@@ -1,0 +1,47 @@
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a PostgreSQL password in the deployment .env}
+    logging: &azure-logging
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    ports: !reset []
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?Set a PostgreSQL password in the deployment .env}
+      CORS_ORIGINS: https://${URBANFLOW_HOSTNAME:?Set the public Azure DNS hostname}
+    logging: *azure-logging
+
+  ai:
+    environment:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    logging: *azure-logging
+
+  frontend:
+    ports: !reset []
+    build:
+      args:
+        VITE_API_URL: ""
+    logging: *azure-logging
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      URBANFLOW_HOSTNAME: ${URBANFLOW_HOSTNAME:?Set the public Azure DNS hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/azure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+    depends_on:
+      - frontend
+    restart: unless-stopped
+    logging: *azure-logging
+
+volumes:
+  tls-data:

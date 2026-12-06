@@ -10,6 +10,7 @@ A web-based *digital twin* of Bucharest focused on **seismic risk analysis** of 
 - [Repository structure](#repository-structure)
 - [Tech stack](#tech-stack)
 - [Running with Docker](#running-with-docker-recommended)
+- [Azure deployment](AZURE_DEPLOYMENT.md)
 - [Running locally (without Docker)](#running-locally-without-docker)
 - [Environment variables](#environment-variables)
 - [API](#api)
@@ -174,6 +175,8 @@ Each module has its own README: [`backend/`](backend/README.md), [`ai/`](ai/READ
 ```
 urban-digital-twin/
 ├── docker-compose.yml        # global orchestration (db, backend, frontend)
+├── compose.azure.yml         # Azure HTTPS and internal-only application ports
+├── deploy/azure/             # reverse proxy and exact-revision deployment
 ├── db/
 │   └── init.sql              # initial PostgreSQL schema
 ├── data/

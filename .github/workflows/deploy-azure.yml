@@ -1,0 +1,38 @@
+name: Deploy UrbanFlow to Azure
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: urbanflow-azure-deployment
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: azure-production
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy exact revision via Azure VM Run Command
+        shell: bash
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          AZURE_VM_NAME: ${{ vars.AZURE_VM_NAME }}
+        run: |
+          set -euo pipefail
+          message=$(az vm run-command invoke \
+            --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_VM_NAME" \
+            --command-id RunShellScript --scripts @deploy/azure/release.sh \
+            --parameters "$GITHUB_SHA" --query 'value[].message' --output tsv)
+          printf '%s\n' "$message"
+          grep -Fx "URBANFLOW_DEPLOYED $GITHUB_SHA" <<< "$message"
